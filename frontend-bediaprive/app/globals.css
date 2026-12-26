@@ -1,0 +1,192 @@
+@import "swiper/css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================
+   ROOT VARIABLES
+========================================= */
+:root {
+  --font-neiko: "Neiko", sans-serif;
+  --font-sunrise: "Sunrise Himalaya", sans-serif;
+  --font-euclid: "Euclid Circular A", sans-serif;
+  --header-h: 70px;
+}
+
+/* =========================================
+   GLOBAL RESET
+========================================= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply text-gray-900 bg-white;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+/* Prevent horizontal overflow */
+img,
+video,
+iframe,
+canvas,
+svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* =========================================
+   COMPONENTS
+========================================= */
+@layer components {
+
+  .btn-primary {
+    @apply bg-black text-white px-6 py-3 font-medium transition-all duration-300;
+  }
+
+  .btn-primary:hover {
+    @apply bg-white text-black;
+  }
+
+  .btn-secondary {
+    @apply bg-white text-black px-6 py-3 border border-black transition-all duration-300;
+  }
+
+  .btn-secondary:hover {
+    @apply bg-gray-100;
+  }
+
+  .section-padding {
+    @apply px-4 sm:px-6 lg:px-8;
+  }
+}
+
+/* =========================================
+   PAGE WRAPPER
+========================================= */
+
+.page-wrapper {
+  width: 100%;
+  max-width: 1820px;
+  margin-inline: auto;
+  padding-inline: 80px;
+  overflow: hidden;
+}
+
+/* Large Desktop */
+@media (max-width: 1600px) {
+  .page-wrapper {
+    padding-inline: 60px;
+  }
+}
+
+/* Laptop */
+@media (max-width: 1200px) {
+  .page-wrapper {
+    padding-inline: 40px;
+  }
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .page-wrapper {
+    padding-inline: 20px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 540px) {
+  .page-wrapper {
+    padding-inline: 10px;
+  }
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes dotIn {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-dotIn {
+  animation: dotIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* =========================================
+   VIDEO BACKGROUND
+========================================= */
+
+.videoBackground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+
+/* Hide video controls */
+.videoBackground::-webkit-media-controls,
+.videoBackground::-webkit-media-controls-enclosure,
+.videoBackground::-webkit-media-controls-panel {
+  display: none !important;
+}
+
+/* =========================================
+   FOOTER MAP FIX
+========================================= */
+
+.footer-map {
+  width: 100%;
+  overflow: hidden;
+}
+
+.footer-map iframe {
+  width: 100% !important;
+  max-width: 100%;
+  border: 0;
+  display: block;
+}
+
+/* =========================================
+   COMMON OVERFLOW FIXES
+========================================= */
+
+/* Prevent Tailwind containers from overflowing */
+.container,
+section,
+div {
+  min-width: 0;
+}
+
+/* Fix Swiper overflow */
+.swiper {
+  overflow: hidden !important;
+}
+
+/* Fix flex/grid children overflow */
+.flex > *,
+.grid > * {
+  min-width: 0;
+}
