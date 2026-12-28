@@ -4,6 +4,8 @@ import React from "react";
 import { Title, Subtitle } from "@/components/ui";
 import { motion } from "framer-motion";
 import { bottomToTop } from "@/lib/animations";
+import RiseIn from "@/components/three-d/RiseIn";
+import Tilt from "@/components/three-d/Tilt";
 interface IncludedItem {
   id: string;
   title: string;
@@ -57,19 +59,13 @@ const WhatsIncludedSection: React.FC<WhatsIncludedSectionProps> = ({
         </div>
 
         {/* Grid of Items */}
-        <motion.div
-          custom={typeof window !== "undefined" && window.innerWidth < 768}
-          initial="hidden"
-          whileInView="visible"
-          variants={bottomToTop}
-          viewport={{ once: true, amount: 0.5 }}
-        >
-          <div className={`grid ${gridCols[columns]} gap-4 md:gap-6`}>
+        <RiseIn className="pb-10">
+          <div className={`grid ${gridCols[columns]} gap-8 md:gap-10`}>
             {items?.map((item, i) => (
               <IncludedItemCard key={i} item={item} />
             ))}
           </div>
-        </motion.div>
+        </RiseIn>
       </div>
     </section>
   );
@@ -86,11 +82,16 @@ interface IncludedItemCardProps {
 
 const IncludedItemCard: React.FC<IncludedItemCardProps> = ({ item }) => {
   return (
-    <div className="border border-white/20 flex items-center justify-center  p-6 md:p-8 hover:border-white transition-colors duration-300 ">
-      <h3 className="text-lg md:text-2xl font-normal font-viaoda tracking-wide text-center ">
-        {item.title}
-      </h3>
-    </div>
+    <Tilt max={16} className="[--rest-rx:14deg] [--rest-ry:-7deg]">
+      <div className="slab h-full border border-white/20 flex items-center justify-center p-6 md:p-10 hover:border-white transition-colors duration-300">
+        <h3
+          className="depth-layer text-lg md:text-2xl font-normal font-viaoda tracking-wide text-center"
+          style={{ "--z": "28px" } as React.CSSProperties}
+        >
+          {item.title}
+        </h3>
+      </div>
+    </Tilt>
   );
 };
 

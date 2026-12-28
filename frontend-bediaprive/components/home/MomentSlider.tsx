@@ -3,11 +3,11 @@
 import React, { useRef, useMemo } from "react";
 import { Swiper as SwiperType } from "swiper";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Navigation } from "swiper/modules";
+import { Autoplay, EffectCreative, Keyboard } from "swiper/modules";
 import { Moment } from "@/types";
 import MomentCard from "./MomentCard";
 import "swiper/css";
-import "swiper/css/navigation";
+import "swiper/css/effect-creative";
 
 interface MomentSliderProps {
 moments: Moment[];
@@ -31,9 +31,21 @@ return moments;
 
 return ( <div className="relative">
 <Swiper
-modules={[Navigation, Autoplay]}
-spaceBetween={20}
-slidesPerView={1}
+className="moment-ring"
+modules={[Autoplay, EffectCreative, Keyboard]}
+effect="creative"
+// Each photo further out turns inwards and comes closer, so the row curves
+// around the visitor.
+creativeEffect={{
+limitProgress: 3,
+prev: { translate: ["-102%", 0, 55], rotate: [0, 20, 0] },
+next: { translate: ["102%", 0, 55], rotate: [0, -20, 0] },
+}}
+centeredSlides
+grabCursor
+keyboard={{ onlyInViewport: true }}
+spaceBetween={0}
+slidesPerView="auto"
     autoplay={{
       delay: 5000,
       disableOnInteraction: false,
@@ -42,13 +54,6 @@ slidesPerView={1}
     speed={1000}
     loop={true}
     slidesPerGroup={1}
-
-    breakpoints={{
-      640: { slidesPerView: 2, spaceBetween: 10 },
-      1024: { slidesPerView: 3, spaceBetween: 10 },
-      1440: { slidesPerView: 5, spaceBetween: 10 },
-      1920: { slidesPerView: 7, spaceBetween: 8 },
-    }}
 
     onSwiper={(swiper) => {
       swiperRef.current = swiper;

@@ -5,6 +5,7 @@ import { Title, Content, Subtitle } from "@/components/ui";
 import Image from "next/image";
 import { bottomToTop, fadeInUp } from "@/lib/animations";
 import { motion } from "framer-motion";
+import HeroVessel from "@/components/three-d/HeroVessel";
 
 interface HeroSectionProps {
   title: string;
@@ -51,8 +52,17 @@ const HeroSection: React.FC<HeroSectionProps> = ({
     };
   }, []);
 
+  // The success and failure pages pass a link and keep the plain, centred hero.
+  const is3D = !buttonLink;
+
   return (
-    <section className="relative md:h-screen h-[calc(100vh-64px)] flex justify-center items-center overflow-hidden">
+    <section
+      className={`relative md:h-screen flex overflow-hidden bg-black ${
+        is3D
+          ? "min-h-screen flex-col lg:flex-row lg:items-center"
+          : "h-[calc(100vh-64px)] justify-center items-center"
+      }`}
+    >
       {bannerUrl && (
         <video
           ref={videoRef}
@@ -69,7 +79,19 @@ const HeroSection: React.FC<HeroSectionProps> = ({
 
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0)_0%,#000000_100%)]" />
 
-      <div className="relative z-10 text-center text-white px-4 md:px-8 ">
+      {is3D && (
+        <div className="absolute inset-0 bg-black/45 lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.75)_0%,rgba(0,0,0,0.35)_60%,rgba(0,0,0,0.5)_100%)]" />
+      )}
+
+      {is3D && (
+        <HeroVessel className="relative z-[5] order-last flex-1 min-h-[38vh] w-full lg:absolute lg:inset-y-0 lg:right-0 lg:w-[52%] lg:min-h-0" />
+      )}
+
+      <div
+        className={`relative z-10 text-center text-white px-4 md:px-8 ${
+          is3D ? "pt-16 lg:pt-0 lg:w-[54%] lg:pl-[60px]" : ""
+        }`}
+      >
         <motion.div
           initial="hidden"
           variants={fadeInUp}

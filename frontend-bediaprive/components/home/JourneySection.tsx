@@ -1,9 +1,9 @@
 "use client";
-import Image from "next/image";
 import { Content, Subtitle, Title } from "../ui";
 import JourneyItem from "./JourneyItem";
 import { motion } from "framer-motion";
 import { bottomToTop, fadeInLeft, fadeInRight } from "@/lib/animations";
+import DepthPicture from "@/components/three-d/DepthPicture";
 type Props = {
   imageSrc?: string;
 };
@@ -38,12 +38,10 @@ export default function JourneySection({ imageSrc }: Props) {
             viewport={{ once: true, amount: 0.3 }}
             className="lg:col-span-1 h-full"
           >
-            <Image
-              src={imageSrc || "/journey.jpg"}
-              alt="journey"
-              width={1020}
-              height={1020}
-              className="w-full h-full object-cover "
+            <DepthPicture
+              src={imageSrc || "/images/journey/1.png"}
+              alt="Candle-lit dining table"
+              className="w-full aspect-[4/5] lg:aspect-auto lg:h-full [--rest-ry:7deg]"
             />
             </motion.div>
 

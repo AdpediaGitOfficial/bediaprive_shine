@@ -190,3 +190,83 @@ div {
 .grid > * {
   min-width: 0;
 }
+
+/* =========================================
+   3D DEPTH
+   .depth-scene  the viewpoint
+   .depth-body   the object that turns (--rx / --ry set by Tilt.tsx,
+                 --rest-rx / --rest-ry is its pose when untouched)
+   .depth-layer  a part floating --z above it
+========================================= */
+
+.depth-scene {
+  perspective: 1100px;
+}
+
+.depth-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, var(--rest-rx, 0deg))) rotateY(var(--ry, var(--rest-ry, 0deg)));
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.depth-layer {
+  transform: translateZ(var(--z, 0px));
+}
+
+/* A slab with a visible lower edge and side */
+.slab {
+  position: relative;
+  transform-style: preserve-3d;
+  background: #101010;
+}
+
+.slab::before,
+.slab::after {
+  content: "";
+  position: absolute;
+  background: #2c2c2c;
+}
+
+.slab::before {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 26px;
+  transform-origin: top;
+  transform: rotateX(-90deg);
+}
+
+.slab::after {
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 26px;
+  background: #1d1d1d;
+  transform-origin: left;
+  transform: rotateY(90deg);
+}
+
+/* Photo ring */
+.moment-ring.swiper {
+  padding-block: 40px 28px;
+}
+
+@media (min-width: 768px) {
+  .moment-ring.swiper {
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  }
+}
+
+.moment-ring .swiper-slide {
+  width: min(66vw, 280px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .depth-body {
+    transform: none;
+    transition: none;
+  }
+}

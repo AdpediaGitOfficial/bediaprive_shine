@@ -40,6 +40,7 @@ const MomentCard: React.FC<MomentCardProps> = ({ moment, onHover }) => {
           src={moment.image}
           alt={moment.title ?? "Moment image"}
           fill
+          sizes="280px"
           className="object-cover group-hover:scale-105 transition-transform duration-300"
         />
         

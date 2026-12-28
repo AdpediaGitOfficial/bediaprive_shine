@@ -4,7 +4,7 @@ import React from "react";
 import { options } from "@/types";
 import PackageCard from "./PackageCard";
 import { Title, Subtitle, Content } from "@/components/ui";
-import { useEqualHeight } from "@/hooks/useEqualHeight";
+import RiseIn from "@/components/three-d/RiseIn";
 import { bottomToTop } from "@/lib/animations";
 import { motion } from "framer-motion";
 interface PackagesSectionProps {
@@ -20,8 +20,6 @@ const PackagesSection: React.FC<PackagesSectionProps> = ({
   subtitle = "Select Your Experience",
   description = "Each package includes the complete Bedia Privé experience with varying levels of culinary refinement.",
 }) => {
-  const { refs, maxHeight } = useEqualHeight<HTMLDivElement>();
-
   return (
     <section className="py-16 md:py-24 bg-white">
       <div className="page-wrapper">
@@ -53,27 +51,21 @@ const PackagesSection: React.FC<PackagesSectionProps> = ({
         </div>
 
         {/* Packages Grid */}
-        <div className="grid lg:grid-cols-3 gap-6">
-          {packages?.map((pkg, index) => (
-           <div
-  key={pkg._id || pkg.id}
-  ref={(el) => {
-    refs.current[index] = el;
-  }}
-  style={{
-    height: typeof window !== "undefined" && window.innerWidth >= 1024
-      ? maxHeight || "auto"
-      : "auto",
-  }}
-  className="transition-all duration-300"
->
-  <PackageCard package={pkg} />
-</div>
-          ))}
-        </div>
+        <RiseIn className="pb-14">
+          <div className="grid lg:grid-cols-3 gap-10 lg:gap-8">
+            {packages?.map((pkg) => (
+              <div
+                key={pkg._id || pkg.id}
+                className="lg:[&:nth-child(3n+1)]:[--rest-ry:9deg] lg:[&:nth-child(3n)]:[--rest-ry:-9deg]"
+              >
+                <PackageCard package={pkg} />
+              </div>
+            ))}
+          </div>
+        </RiseIn>
       </div>
     </section>
   );
 };
 
-export default PackagesSection;
+export default PackagesSection;

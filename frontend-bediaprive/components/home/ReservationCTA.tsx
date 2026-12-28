@@ -4,7 +4,7 @@ import React from "react";
 import {  Experience } from "@/types";
 import { Title, Subtitle, Content } from "@/components/ui";
 import BookingForm from "../reservation/BookingForm";
-import Image from "next/image";
+import DepthPicture from "@/components/three-d/DepthPicture";
 import { bottomToTop, fadeInLeft, fadeInRight } from "@/lib/animations";
 import { motion } from "framer-motion";
  interface ReservationCTAProps {
@@ -46,11 +46,10 @@ const ReservationCTA = React.forwardRef<HTMLElement, ReservationCTAProps>(
                 whileInView="visible"
                 viewport={{ once: true, amount: 0.3 }}
                className="relative lg:h-full">
-    <Image
-      src={experience.journeyImage[1]}
-      alt="journey"
-      fill
-      className="object-cover rounded-md"
+    <DepthPicture
+      src={experience.journeyImage?.[1] || "/images/packages/booking.png"}
+      alt="Smoked drink served at the table"
+      className="w-full aspect-[4/5] lg:aspect-auto lg:h-full [--rest-ry:7deg]"
     />
   </motion.div>
 
