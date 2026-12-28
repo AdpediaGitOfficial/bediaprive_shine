@@ -30,7 +30,7 @@ body {
 }
 
 body {
-  @apply text-gray-900 bg-white;
+  @apply text-ink bg-pale font-euclid;
   margin: 0;
   padding: 0;
   position: relative;
@@ -109,7 +109,7 @@ svg {
 /* Mobile */
 @media (max-width: 540px) {
   .page-wrapper {
-    padding-inline: 10px;
+    padding-inline: 20px;
   }
 }
 
@@ -192,79 +192,288 @@ div {
 }
 
 /* =========================================
-   3D DEPTH
-   .depth-scene  the viewpoint
-   .depth-body   the object that turns (--rx / --ry set by Tilt.tsx,
-                 --rest-rx / --rest-ry is its pose when untouched)
-   .depth-layer  a part floating --z above it
+   CLAY THEME
 ========================================= */
 
-.depth-scene {
+.clay-h1,
+.clay-h2,
+.clay-h3 {
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.clay-h1 {
+  font-size: clamp(40px, 11.4vw, 64px);
+}
+
+.clay-h2 {
+  font-size: clamp(38px, 5vw, 80px);
+}
+
+.clay-h3 {
+  font-size: clamp(23px, 1.9vw, 30px);
+  letter-spacing: -0.015em;
+}
+
+.btn-clay {
+  @apply inline-flex items-center justify-center min-h-[52px] px-7 rounded-full bg-ink text-cream font-medium transition-colors duration-200 hover:bg-clay;
+}
+
+.btn-clay:focus-visible,
+.clay-hero a:focus-visible,
+.clay-swatches button:focus-visible {
+  outline: 2px solid #8f4527;
+  outline-offset: 4px;
+}
+
+/* The white logo, turned dark for the sand background */
+.logo-ink {
+  filter: brightness(0) saturate(100%) invert(11%) sepia(16%) saturate(1500%) hue-rotate(337deg);
+}
+
+/* Hero. The scene is always 16:9; the vase canvas covers a fixed part of it. */
+.clay-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  background: #cdb79d;
+  color: #2b201a;
+}
+
+.clay-copy {
+  position: relative;
+  z-index: 10;
+  margin-top: 34px;
+}
+
+.clay-stage {
+  position: relative;
+  order: 1;
+  flex: none;
+  height: max(62svh, 420px);
+  margin-top: -36px;
+  overflow: hidden;
+}
+
+.clay-scene {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  transform: translateX(-65%);
+  mask-image: linear-gradient(transparent, #000 16%);
+}
+
+.clay-vase {
+  position: absolute;
+  left: 46%;
+  top: 14%;
+  width: 38%;
+  height: 80%;
+  cursor: grab;
+  touch-action: pan-y;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect;
+}
+
+.clay-vase:active {
+  cursor: grabbing;
+}
+
+/* Placed against the scene on phones, where the screen shows its middle part */
+.clay-swatches {
+  position: absolute;
+  z-index: 10;
+  left: calc(65% + 50vw - 58px);
+  bottom: 56px;
+  display: grid;
+  gap: 4px;
+}
+
+.clay-swatches button {
+  width: 46px;
+  height: 46px;
+  padding: 9px;
+}
+
+.clay-swatches span {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #2b201a55;
+  transition: box-shadow 0.25s;
+}
+
+.clay-swatches [aria-pressed="true"] span {
+  box-shadow: 0 0 0 4px #e6d7c3, 0 0 0 5.5px #2b201a;
+}
+
+.clay-hint {
+  position: absolute;
+  z-index: 10;
+  left: 20px;
+  bottom: 18px;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .clay-hero {
+    height: 100svh;
+    min-height: 640px;
+  }
+
+  .clay-h1 {
+    font-size: clamp(46px, min(5.9vw, 10.4svh), 104px);
+  }
+
+  .clay-stage {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    margin: 0;
+  }
+
+  .clay-scene {
+    top: 50%;
+    bottom: auto;
+    width: max(100vw, calc(max(100svh, 640px) * 16 / 9));
+    height: auto;
+    transform: translate(-50%, -50%);
+    mask-image: none;
+  }
+
+  .clay-copy {
+    margin-block: auto;
+    pointer-events: none;
+  }
+
+  .clay-copy > * {
+    pointer-events: auto;
+    max-width: 35vw;
+  }
+
+  .clay-copy > p {
+    max-width: min(27em, 30vw);
+  }
+
+  /* Follow the scene, which always fills the screen */
+  .clay-hero > .page-wrapper {
+    max-width: none;
+  }
+
+  .clay-swatches {
+    left: auto;
+    right: calc(50% - 50vw + 40px);
+    bottom: 50%;
+    transform: translateY(50%);
+  }
+
+  .clay-hint {
+    left: auto;
+    right: 60px;
+    bottom: 26px;
+  }
+}
+
+/* Squarer screens show less of the room, so the opening starts sooner */
+@media (min-width: 1024px) and (max-aspect-ratio: 3 / 2) {
+  .clay-scene {
+    transform: translate(-44%, -50%);
+  }
+
+  .clay-h1 {
+    font-size: clamp(40px, 5.4vw, 80px);
+  }
+
+  .clay-copy > * {
+    max-width: 34vw;
+  }
+
+  .clay-copy > p {
+    max-width: 32vw;
+  }
+
+  .clay-swatches {
+    right: calc(56% - 50vw + 24px);
+  }
+}
+
+/* Journey steps: on phones each one shows its own part of the wide picture */
+.clay-step::before {
+  content: "";
+  display: block;
+  aspect-ratio: 4 / 5;
+  margin-bottom: 16px;
+  background: url(/images/clay/steps.webp) var(--crop) 100% / auto 150%;
+  border-radius: 46% 54% 0 0 / 34% 40% 0 0;
+}
+
+@media (min-width: 768px) {
+  .clay-step {
+    padding-inline: 1.6vw;
+  }
+
+  .clay-step:first-child {
+    padding-left: 40px;
+  }
+
+  .clay-step::before {
+    display: none;
+  }
+}
+
+@media (min-width: 1201px) {
+  .clay-step:first-child {
+    padding-left: 60px;
+  }
+}
+
+/* Package photos lean towards the mouse, see Tilt.tsx */
+.clay-photo {
   perspective: 1100px;
+  border-radius: 48% 52% 44% 56% / 36% 42% 40% 38%;
+}
+
+article:nth-child(3n + 2) > .clay-photo {
+  border-radius: 54% 46% 52% 48% / 42% 36% 38% 42%;
+}
+
+article:nth-child(3n) > .clay-photo {
+  border-radius: 44% 56% 48% 52% / 40% 44% 34% 42%;
 }
 
 .depth-body {
   position: relative;
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
-  transform: rotateX(var(--rx, var(--rest-rx, 0deg))) rotateY(var(--ry, var(--rest-ry, 0deg)));
+  border-radius: inherit;
+  box-shadow: 0 44px 50px -34px #5b341f99;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.depth-layer {
-  transform: translateZ(var(--z, 0px));
-}
-
-/* A slab with a visible lower edge and side */
-.slab {
-  position: relative;
-  transform-style: preserve-3d;
-  background: #101010;
-}
-
-.slab::before,
-.slab::after {
-  content: "";
-  position: absolute;
-  background: #2c2c2c;
-}
-
-.slab::before {
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 26px;
-  transform-origin: top;
-  transform: rotateX(-90deg);
-}
-
-.slab::after {
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: 26px;
-  background: #1d1d1d;
-  transform-origin: left;
-  transform: rotateY(90deg);
-}
-
-/* Photo ring */
+/* Moments: photos curve around the visitor */
 .moment-ring.swiper {
-  padding-block: 40px 28px;
-}
-
-@media (min-width: 768px) {
-  .moment-ring.swiper {
-    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
-  }
+  padding-block: 48px 28px;
 }
 
 .moment-ring .swiper-slide {
-  width: min(66vw, 280px);
+  width: min(66vw, 290px);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+
   .depth-body {
     transform: none;
     transition: none;

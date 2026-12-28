@@ -13,7 +13,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-black">
+    <main className="min-h-screen bg-umber text-cream">
 
       <div className="page-wrapper py-24">
            <Link href="/">

@@ -27,7 +27,6 @@ export default async function FailurePage() {
         description="We were unable to complete your booking. You may retry or contact support for assistance."
         subtitle="Back to Home"
         buttonLink="/"
-         bannerUrl={experience.bannerImage}
       />
 
       <Footer />

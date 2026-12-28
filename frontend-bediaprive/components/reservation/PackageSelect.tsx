@@ -16,20 +16,16 @@ export default function PackageSelect({ value, onChange, options }: Props) {
           key={opt._id}
           type="button"
           onClick={() => onChange(opt._id)}
-          className={`border border-white/20 p-6  text-left transition ${
+          className={`border border-ink/25 rounded-2xl p-5 text-left transition ${
             value === opt._id
-              ? "bg-white text-black"
-              : "bg-transparent text-white hover:bg-white/10"
+              ? "bg-ink text-cream"
+              : "bg-transparent text-ink hover:bg-sand"
           }`}
         >
-          <Content className={`font-viaoda  mb-10 ${
-            value === opt._id
-              ? " !text-black"
-              : " text-white "
-          }`}>{opt.title}</Content>
-           <h6 className={` font-euclid text-xl leading-[150%] font-normal`}>
+          <Content className="mb-8">{opt.title}</Content>
+           <h6 className={` font-euclid text-base leading-[150%] font-normal whitespace-nowrap`}>
             AED{" "}
-            <span className="text-2xl leading-[150% font-euclid font-medium">
+            <span className="text-xl font-euclid font-medium">
               {opt.price}
             </span>
             /person
@@ -38,4 +34,4 @@ export default function PackageSelect({ value, onChange, options }: Props) {
       ))}
     </div>
   )
-}
+}

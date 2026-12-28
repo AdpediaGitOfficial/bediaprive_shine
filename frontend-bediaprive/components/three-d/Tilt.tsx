@@ -7,11 +7,7 @@ interface TiltProps extends React.HTMLAttributes<HTMLDivElement> {
   max?: number;
 }
 
-/**
- * Turns its contents towards the mouse. Children marked `depth-layer` with a
- * `--z` value float at that height, so they shift against each other.
- * Touch screens keep the resting pose; see the depth rules in globals.css.
- */
+/** Turns its contents towards the mouse. Touch screens keep them flat. */
 export default function Tilt({ max = 9, className = "", children, ...rest }: TiltProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -25,19 +21,13 @@ export default function Tilt({ max = 9, className = "", children, ...rest }: Til
     el.style.setProperty("--rx", `${(-y * 2 * max).toFixed(2)}deg`);
   };
 
-  const rest3d = () => {
+  const settle = () => {
     ref.current?.style.removeProperty("--rx");
     ref.current?.style.removeProperty("--ry");
   };
 
   return (
-    <div
-      {...rest}
-      ref={ref}
-      onPointerMove={move}
-      onPointerLeave={rest3d}
-      className={`depth-scene ${className}`}
-    >
+    <div {...rest} ref={ref} onPointerMove={move} onPointerLeave={settle} className={className}>
       <div className="depth-body">{children}</div>
     </div>
   );

@@ -35,7 +35,7 @@ const MomentCard: React.FC<MomentCardProps> = ({ moment, onHover }) => {
       onMouseLeave={handleMouseLeave}
     >
       {/* Image Container */}
-      <div className="relative overflow-hidden h-[400px]">
+      <div className="relative overflow-hidden h-[380px] rounded-[48%_52%_46%_54%/34%_38%_36%_40%]">
         <Image
           src={moment.image}
           alt={moment.title ?? "Moment image"}
@@ -45,11 +45,11 @@ const MomentCard: React.FC<MomentCardProps> = ({ moment, onHover }) => {
         />
         
         {/* Overlay on hover */}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300" />
+        <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/20 transition-colors duration-300" />
       </div>
 
         <Content
-          className={`text-center mt-6 font-normal !text-black transition-all duration-300 `}
+          className={`text-center mt-6 font-normal transition-all duration-300 `}
         >
           {moment.title}
         </Content>

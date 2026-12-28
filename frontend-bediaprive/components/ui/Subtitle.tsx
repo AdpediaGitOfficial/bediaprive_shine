@@ -12,7 +12,7 @@ export default function Subtitle({
   return (
  <p
   className={`
-    font-viaoda
+    font-euclid
     font-normal
     text-[18px] md:text-[20px] 
     leading-[100%]

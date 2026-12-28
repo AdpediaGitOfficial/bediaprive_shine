@@ -5,6 +5,8 @@ import {
   PackagesSection,
   ReservationCTA,
   JourneySection,
+  HandsSection,
+  StudioSection,
   CraftedMomentsSection,
   WhatsIncludedSection,
   
@@ -35,28 +37,24 @@ export default async function Home() {
         subtitle="VIP Access Only"
         shortDescription={experience.shortDescription}
         description={experience.description}
-        bannerUrl={experience.bannerImage}
       />
-      <JourneySection imageSrc={experience.journeyImage[0]} />
+      <JourneySection />
+      <HandsSection videoUrl={experience.bannerImage} />
+      <StudioSection imageSrc={experience.journeyImage?.[0]} />
 
       {/* Services Section */}
       <CraftedMomentsSection moments={experience.images} />
       <WhatsIncludedSection
-        title="What's Included"
-        subtitle="YOUR EXPERIENCE"
         items={experience.includes}
-        columns={3}
       />
 
       {/* Packages Section */}
       <PackagesSection
         packages={experience.options}
-        title="Celebrate Packages"
-        subtitle="Curated Experiences"
       />
 
       {/* Reservation CTA */}
-      <Suspense fallback={<div className="py-36 bg-black text-white">Loading...</div>}>
+      <Suspense fallback={<div className="py-36 bg-sand text-ink">Loading...</div>}>
         <ReservationCTA experience={experience}  />
       </Suspense>
 

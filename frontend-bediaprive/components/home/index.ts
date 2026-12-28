@@ -5,6 +5,8 @@ export { default as PackageCard } from "./PackageCard";
 export { default as PackagesSection } from "./PackagesSection";
 export { default as ReservationCTA } from "./ReservationCTA";
 export { default as JourneySection } from "./JourneySection";
+export { default as HandsSection } from "./HandsSection";
+export { default as StudioSection } from "./StudioSection";
 export { default as CraftedMomentsSection } from "./CraftedMomentsSection";
 export { default as MomentSlider } from "./MomentSlider";
 export { default as MomentCard } from "./MomentCard";

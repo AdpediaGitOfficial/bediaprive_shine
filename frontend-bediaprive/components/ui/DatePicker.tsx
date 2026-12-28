@@ -53,14 +53,14 @@ export default function DatePicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="w-full border border-white/20 px-4 py-3 text-left flex items-center justify-between rounded bg-transparent text-white"
+          className="w-full min-h-[52px] border border-ink/25 px-4 py-3 text-left flex items-center justify-between rounded-2xl bg-transparent text-ink"
         >
           <span>{value ? format(value, "dd/MM/yyyy") : "dd/mm/yy"}</span>
           <CalendarIcon className="w-4 h-4 opacity-70" />
         </button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-auto p-0 bg-black border border-white/10">
+      <PopoverContent className="w-auto p-0 bg-pale border border-ink/15 rounded-2xl overflow-hidden">
         <Calendar
           mode="single"
           selected={value}
@@ -77,16 +77,16 @@ export default function DatePicker({
 
             return false;
           }}
-          className="bg-black text-white 
-            [&_[data-selected=true]]:bg-white
-            [&_[data-selected=true]]:text-black"
+          className="bg-pale text-ink 
+            [&_[data-selected=true]]:bg-ink
+            [&_[data-selected=true]]:text-cream"
           classNames={{
-            day: "text-white focus:outline-none focus:ring-0",
+            day: "text-ink focus:outline-none focus:ring-0",
             day_selected:
-              "!bg-white !text-black hover:!bg-white focus:!bg-white",
+              "!bg-ink !text-cream hover:!bg-ink focus:!bg-ink",
           }}
         />
       </PopoverContent>
     </Popover>
   );
-}
+}

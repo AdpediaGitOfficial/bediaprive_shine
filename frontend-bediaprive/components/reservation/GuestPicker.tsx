@@ -13,7 +13,7 @@ export default function GuestPicker({ guests, onChange }: Props) {
         type="button"
         onClick={() => onChange(Math.max(MIN, guests - 1))}
         disabled={guests <= MIN}
-        className="w-8 h-8 sm:w-10 sm:h-10 border border-white/20 rounded flex items-center justify-center disabled:opacity-40"
+        className="w-11 h-11 border border-ink/25 rounded-full flex items-center justify-center disabled:opacity-40"
       >
         –
       </button>
@@ -24,10 +24,10 @@ export default function GuestPicker({ guests, onChange }: Props) {
         type="button"
         onClick={() => onChange(Math.min(MAX, guests + 1))}
         disabled={guests >= MAX}
-        className="w-8 h-8 sm:w-10 sm:h-10 border border-white/20 rounded flex items-center justify-center disabled:opacity-40"
+        className="w-11 h-11 border border-ink/25 rounded-full flex items-center justify-center disabled:opacity-40"
       >
         +
       </button>
     </div>
   )
-}
+}

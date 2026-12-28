@@ -8,7 +8,7 @@ import { getOpeningHours } from "@/services/api";
 const Footer = async () => {
 const openingHours = await getOpeningHours();
   return (
-    <footer className="bg-[#151515] text-white">
+    <footer className="bg-umber text-cream">
       <div className="page-wrapper pt-14 pb-8">
         <div className="grid grid-cols-0 md:grid-cols-2 lg:grid-cols-6 md:gap-16 gap-8 mb-8">
           {/* Left Column - Logo and Description */}

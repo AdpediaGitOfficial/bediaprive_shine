@@ -1,26 +1,8 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Inter,Viaoda_Libre
-
- } from 'next/font/google'
 import localFont from 'next/font/local'
 import './globals.css'
 import { PackageProvider } from '@/contexts/PackageContext'
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
-
-const carla = localFont({
-  src: '../public/fonts/Nt Carla Lauren Demo.otf',
-  variable: '--font-carla',
-  weight: '400',
-  display: 'swap',
-})
-const viaoda = Viaoda_Libre({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-viaoda',
-  display: 'swap',
-})
 
 const euclid = localFont({
   src: [
@@ -97,7 +79,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={` ${carla.variable} ${viaoda.variable} ${euclid.variable} font-sans`}>
+      <body className={`${euclid.variable} font-euclid`}>
         <PackageProvider>
           {children}
         </PackageProvider>

@@ -22,11 +22,17 @@ const config: Config = {
           dark: "#EDE8E2",
         },
         darkblack: "#333333",
+        // Clay theme
+        pale: "#f3eadd",
+        sand: "#e6d7c3",
+        cream: "#fbeee0",
+        clay: "#8f4527",
+        umber: "#33221a",
+        ink: "#2b201a",
+        taupe: "#5e4c40",
       },
      fontFamily: {
       inter: 'var(--font-inter)',
-      carla: 'var(--font-carla)',
-      viaoda: 'var(--font-viaoda)',
       euclid: 'var(--font-euclid)',
     },
       screens: {

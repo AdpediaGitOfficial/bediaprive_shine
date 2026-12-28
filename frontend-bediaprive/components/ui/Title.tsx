@@ -12,13 +12,12 @@ export default function Title({ children, className = "", padding, bordered, bor
     <h6
       className={`
    
-    font-carla
+    font-euclid
     leading-[100%]
-    tracking-[0%]
+    tracking-[-0.025em]
     text-center
     font-normal
     capitalize
-    text-white
    
     text-4xl md:text-5xl lg:text-[90px] leadingnone 
     

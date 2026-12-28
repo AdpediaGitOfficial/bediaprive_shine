@@ -33,12 +33,12 @@ export default function TimePicker({ slots, value, onChange, disabledSlotIds }: 
             onClick={() => {
               if (!disabled) onChange(slot.id) // ✅ return ID
             }}
-            className={`border border-white/20 rounded px-3 py-6 text-lg leading-none transition ${
+            className={`border border-ink/25 rounded-2xl px-3 py-6 text-lg leading-none transition ${
               isSelected
-                ? "bg-white text-black"
+                ? "bg-ink text-cream"
                 : disabled
-                  ? "bg-transparent text-white/40 cursor-not-allowed opacity-60"
-                  : "bg-transparent text-white hover:bg-white/10"
+                  ? "bg-transparent text-ink/40 cursor-not-allowed opacity-60"
+                  : "bg-transparent text-ink hover:bg-sand"
             }`}
           >
             {/* ✅ Show time range */}
@@ -48,4 +48,4 @@ export default function TimePicker({ slots, value, onChange, disabledSlotIds }: 
       })}
     </div>
   )
-}
+}

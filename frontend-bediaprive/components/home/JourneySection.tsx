@@ -1,99 +1,56 @@
-"use client";
-import { Content, Subtitle, Title } from "../ui";
-import JourneyItem from "./JourneyItem";
-import { motion } from "framer-motion";
-import { bottomToTop, fadeInLeft, fadeInRight } from "@/lib/animations";
-import DepthPicture from "@/components/three-d/DepthPicture";
-type Props = {
-  imageSrc?: string;
-};
+import Image from "next/image";
 
-export default function JourneySection({ imageSrc }: Props) {
+const STEPS = [
+  {
+    title: "Arrive",
+    text: "A calm entrance with reserved seating in a setting prepared exclusively for you.",
+    crop: "3%",
+  },
+  {
+    title: "Unplug",
+    text: "Disconnect from distractions and let time stand still for a while.",
+    crop: "34%",
+  },
+  {
+    title: "Create",
+    text: "Beginner-friendly guidance with premium attention and gentle artistic coaching.",
+    crop: "69%",
+  },
+  {
+    title: "Celebrate",
+    text: "A curated dining pause that feels elevated, minimal, and romantic.",
+    crop: "99%",
+  },
+];
+
+/** Four plaster steps, each holding a clay piece for one part of the evening. */
+export default function JourneySection() {
   return (
-    <section className="py-16 md:py-24 bg-black text-white">
-      <div className="page-wrapper">
-        <div className="text-center md:mb-28 mb-20">
-          <motion.div
-            initial="hidden"
-            variants={bottomToTop}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-          >
-            <Subtitle className="md:mb-10 mb-6 !text-xl">THE JOURNEY</Subtitle>
-            <Title
-              bordered="true"
-              className="text-4xl md:text-5xl lg:text-[90px] leading-tight"
-            >
-              Arrive. Unplug. Create. Celebrate.
-            </Title>
-          </motion.div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-20 items-start">
-        
-               <motion.div
-            initial="hidden"
-            variants={fadeInLeft}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            className="lg:col-span-1 h-full"
-          >
-            <DepthPicture
-              src={imageSrc || "/images/journey/1.png"}
-              alt="Candle-lit dining table"
-              className="w-full aspect-[4/5] lg:aspect-auto lg:h-full [--rest-ry:7deg]"
-            />
-            </motion.div>
-
-          <div className="lg:col-span-2 space-y-20">
-              <motion.div
-            initial="hidden"
-            variants={fadeInRight}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }} className="grid grid-cols-1 md:grid-cols-2 md:gap-8 gap-12">
-              <JourneyItem
-                index="01"
-                title="Private welcome"
-                description="A calm entrance with reserved seating in a setting prepared exclusively for you."
-              />
-              <JourneyItem
-                index="02"
-                title="Guided clay session"
-                description="Beginner-friendly guidance with premium attention and gentle artistic coaching."
-              />
-              <JourneyItem
-                index="03"
-                title="Luxury dine moment"
-                description="A curated dining pause that feels elevated, minimal, and romantic."
-              />
-              <JourneyItem
-                index="04"
-                title="Your one-of-one artwork"
-                description="Your handmade piece is ready for collection as per timelines."
-              />
-           </motion.div>
-
-             <motion.div
-            initial="hidden"
-            variants={bottomToTop}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-          >
-            <div className="border  border-white/20 md:px-12 px-6 md:py-16 py-8 ">
-              <Content className="leading-[140%]">
-                Experience a thoughtfully curated journey where time seems to
-                stand still, inviting you to escape the chaos of daily life.
-                From the instant you arrive, you are encouraged to disconnect
-                from distractions and immerse yourself in a world of mindful
-                creation. Enjoy leisurely moments filled with expression,
-                connection, and celebration, where every detail is crafted to
-                feel intentional, personal, and unforgettable.
-              </Content>
-            </div>
-              </motion.div>
-          </div>
-        </div>
+    <section id="journey" className="relative bg-sand text-ink">
+      <div className="page-wrapper pt-16 pb-7 md:absolute md:inset-x-0 md:top-0 md:z-10 md:pt-[5vw] md:pb-0">
+        <h2 className="clay-h2 md:max-w-[8em]">One evening, four parts</h2>
       </div>
+
+      <div className="relative hidden md:block">
+        <Image
+          src="/images/clay/steps.webp"
+          alt="Four plaster steps rising to the right, holding goblets, a stone ring, a clay pot and a dinner setting"
+          width={1920}
+          height={1080}
+          unoptimized
+          className="w-full h-auto"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-[12%] bg-gradient-to-b from-transparent to-sand" />
+      </div>
+
+      <ol className="grid grid-cols-2 gap-x-3.5 gap-y-8 px-5 pb-16 md:gap-0 md:px-0 md:pt-3 md:pb-[7vw] md:grid-cols-[26%_24%_23%_23%]">
+        {STEPS.map((step) => (
+          <li key={step.title} className="clay-step" style={{ "--crop": step.crop } as React.CSSProperties}>
+            <h3 className="clay-h3">{step.title}</h3>
+            <p className="mt-2 max-w-[19em] text-taupe">{step.text}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

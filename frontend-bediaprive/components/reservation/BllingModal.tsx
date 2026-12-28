@@ -54,13 +54,13 @@ export default function BillingModal({ open, onClose, onSubmit }: BillingModalPr
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 bg-ink/80 p-3 z-50 flex items-center justify-center">
 
-      <div className="bg-black border border-white/20 text-white w-full lg:max-w-3xl sm:max-w-xl md:max-w-2xl p-6 sm:p-10 max-h-[100vh] md:max-h-[calc(100vh-2rem)] overflow-auto">
+      <div className="bg-pale rounded-[28px] text-ink w-full lg:max-w-3xl sm:max-w-xl md:max-w-2xl p-6 sm:p-10 max-h-[100vh] md:max-h-[calc(100vh-2rem)] overflow-auto">
 
         <div className="flex justify-between mb-8">
-          <h2 className="text-2xl font-viaoda">Billing Details</h2>
-          <button onClick={onClose}>✕</button>
+          <h2 className="text-3xl tracking-[-0.02em]">Billing Details</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 -mt-2 -mr-2">✕</button>
         </div>
 
         <form
@@ -76,17 +76,17 @@ export default function BillingModal({ open, onClose, onSubmit }: BillingModalPr
 
             <div>
               <Label>First Name *</Label>
-              <Input {...register("firstName")} />
+              <Input className="h-12 mt-2 rounded-xl border-ink/30 bg-white/60 text-base md:text-base focus-visible:ring-clay" {...register("firstName")} />
               {errors.firstName && (
-                <p className="text-red-400 text-sm">{errors.firstName.message}</p>
+                <p className="text-red-700 text-sm">{errors.firstName.message}</p>
               )}
             </div>
 
             <div>
               <Label>Last Name *</Label>
-              <Input {...register("lastName")} />
+              <Input className="h-12 mt-2 rounded-xl border-ink/30 bg-white/60 text-base md:text-base focus-visible:ring-clay" {...register("lastName")} />
               {errors.lastName && (
-                <p className="text-red-400 text-sm">{errors.lastName.message}</p>
+                <p className="text-red-700 text-sm">{errors.lastName.message}</p>
               )}
             </div>
 
@@ -95,9 +95,9 @@ export default function BillingModal({ open, onClose, onSubmit }: BillingModalPr
           {/* ADDRESS */}
           <div>
             <Label>Address *</Label>
-            <Input {...register("address")} />
+            <Input className="h-12 mt-2 rounded-xl border-ink/30 bg-white/60 text-base md:text-base focus-visible:ring-clay" {...register("address")} />
             {errors.address && (
-              <p className="text-red-400 text-sm">{errors.address.message}</p>
+              <p className="text-red-700 text-sm">{errors.address.message}</p>
             )}
           </div>
 
@@ -107,17 +107,17 @@ export default function BillingModal({ open, onClose, onSubmit }: BillingModalPr
 
             <div>
               <Label>Phone *</Label>
-              <Input {...register("phone")} />
+              <Input className="h-12 mt-2 rounded-xl border-ink/30 bg-white/60 text-base md:text-base focus-visible:ring-clay" {...register("phone")} />
               {errors.phone && (
-                <p className="text-red-400 text-sm">{errors.phone.message}</p>
+                <p className="text-red-700 text-sm">{errors.phone.message}</p>
               )}
             </div>
 
             <div>
               <Label>Email *</Label>
-              <Input {...register("email")} />
+              <Input className="h-12 mt-2 rounded-xl border-ink/30 bg-white/60 text-base md:text-base focus-visible:ring-clay" {...register("email")} />
               {errors.email && (
-                <p className="text-red-400 text-sm">{errors.email.message}</p>
+                <p className="text-red-700 text-sm">{errors.email.message}</p>
               )}
             </div>
 
@@ -125,9 +125,9 @@ export default function BillingModal({ open, onClose, onSubmit }: BillingModalPr
 
          <button
           type="submit"
-          className="w-full py-3 sm:py-4 text-lg sm:text-xl font-viaoda tracking-wide transition bg-white text-black mt-9 disabled:opacity-40"
+          className="btn-clay w-full mt-9 disabled:opacity-40"
         >
-            CONTINUE TO PAYMENT
+            Continue to payment
             </button>
   
         </form>
@@ -135,4 +135,4 @@ export default function BillingModal({ open, onClose, onSubmit }: BillingModalPr
       </div>
     </div>
   );
-}
+}

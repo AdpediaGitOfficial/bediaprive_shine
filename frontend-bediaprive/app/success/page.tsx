@@ -25,7 +25,6 @@ export default async function SuccessPage() {
         description="We've received your booking and will be in touch shortly with details. We look forward to hosting you!"
         subtitle="Back to Home"
         buttonLink="/"
-         bannerUrl={experience.bannerImage}
       />
 
       <Footer />

@@ -13,6 +13,10 @@ const nextConfig = {
       },
       {
         protocol: "https",
+        hostname: "backend-bediaprive.adpedia.in",
+      },
+      {
+        protocol: "https",
         hostname: "api.bediapottery.ae",
       },
     ],

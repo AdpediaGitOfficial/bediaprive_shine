@@ -8,12 +8,11 @@ export default function Content({ children, className = '' }: ContentProps) {
     <div
       className={`
         font-euclid
-        font-light
+        font-normal
         text-base
         md:text-[20px]
         leading-[120%]
         tracking-[0%]
-        text-white
         ${className}
       `}
     >

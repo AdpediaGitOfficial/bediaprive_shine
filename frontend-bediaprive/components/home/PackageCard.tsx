@@ -23,53 +23,44 @@ const PackageCard: React.FC<PackageCardProps> = ({ package: pkg }) => {
     }, 100);
   };
 
-  const layer = (z: number) => ({ "--z": `${z}px` }) as React.CSSProperties;
-
   return (
-    <Tilt max={8} className="h-full">
-      <div className="absolute inset-0 overflow-hidden bg-black shadow-[0_30px_60px_-15px_rgba(0,0,0,0.55)]">
-        {pkg.image && (
-          <Image
-            src={pkg.image}
-            alt={pkg.title}
-            fill
-            sizes="(min-width: 1024px) 33vw, 100vw"
-            className="object-cover"
-          />
-        )}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.15)_40%,rgba(0,0,0,0.6)_100%)]" />
+    <article className="flex flex-col">
+      <Tilt max={7} className="clay-photo aspect-[4/5]">
+        <div className="absolute inset-0 overflow-hidden rounded-[inherit] bg-sand">
+          {pkg.image && (
+            <Image
+              src={pkg.image}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+              className="object-cover"
+            />
+          )}
+        </div>
+      </Tilt>
+
+      <div className="mt-8 flex items-baseline justify-between gap-3">
+        <h3 className="clay-h3">{pkg.title}</h3>
+        <p className="shrink-0 text-taupe">
+          <span className="text-xl font-medium text-ink">AED {pkg.price}</span>
+          {pkg.priceDescription && <> / {pkg.priceDescription}</>}
+        </p>
       </div>
 
-      <div className="relative flex flex-col h-full min-h-[540px] p-6 pb-10 md:p-8 md:pb-12 text-white [transform-style:preserve-3d]">
-        <h6 className="depth-layer text-center mt-4 mb-10 font-euclid" style={layer(60)}>
-          AED{" "}
-          <span className="text-4xl md:text-5xl font-viaoda">{pkg.price}</span>
-          /{pkg.priceDescription}
-        </h6>
+      {!!pkg.inclusions?.length && (
+        <ul className="mt-4 mb-7 text-taupe">
+          {pkg.inclusions.map((inclusion, idx) => (
+            <li key={idx} className="border-t border-ink/15 py-2.5">
+              {inclusion}
+            </li>
+          ))}
+        </ul>
+      )}
 
-        {!!pkg.inclusions?.length && (
-          <div
-            className="depth-layer mt-auto w-full space-y-2 border-[0.7px] border-white/40 bg-black/70 p-6"
-            style={layer(35)}
-          >
-            {pkg.inclusions.map((inclusion, idx) => (
-              <p key={idx} className="text-sm md:text-base text-gray-100 text-center font-euclid">
-                {inclusion}
-              </p>
-            ))}
-          </div>
-        )}
-
-        <button
-          onClick={handleButtonClick}
-          className={`depth-layer w-full py-3 md:py-4 text-xl font-viaoda tracking-wide transition-colors
-          bg-black text-white hover:bg-white hover:text-black ${pkg.inclusions?.length ? "mt-6" : "mt-auto"}`}
-          style={layer(75)}
-        >
-          {pkg.title.toUpperCase()}
-        </button>
-      </div>
-    </Tilt>
+      <button type="button" onClick={handleButtonClick} className="btn-clay mt-auto w-full">
+        Reserve {pkg.title}
+      </button>
+    </article>
   );
 };
 

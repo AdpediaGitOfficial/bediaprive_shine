@@ -154,11 +154,11 @@ function toISODateOnly(date: Date): string {
     <>
       <form
         onSubmit={handleSubmit}
-        className="bg-black border border-white/20 px-4 sm:px-10 py-8 sm:py-12 text-white max-w-4xl mx-auto"
+        className="bg-pale rounded-[28px] px-5 sm:px-10 py-8 sm:py-12 text-ink w-full"
       >
 
         {/* DATE */}
-        <Content className="font-viaoda mb-5">Select Date</Content>
+        <Content className="font-medium mb-4">Select Date</Content>
 
         <DatePicker
           value={state.date}
@@ -167,16 +167,16 @@ function toISODateOnly(date: Date): string {
         />
 
         {errors.date && (
-          <p className="text-red-400 text-sm mt-2">{errors.date}</p>
+          <p className="text-red-700 text-sm mt-2">{errors.date}</p>
         )}
 
         {/* TIME */}
         <div className="mt-9">
 
-          <Content className="font-viaoda mb-5">Select Time</Content>
+          <Content className="font-medium mb-4">Select Time</Content>
 
           {availabilityError && (
-            <div className="mb-3 text-sm text-red-300">
+            <div className="mb-3 text-sm text-red-700">
               {availabilityError}
             </div>
           )}
@@ -188,7 +188,7 @@ function toISODateOnly(date: Date): string {
           />
 
           {errors.time && (
-            <p className="text-red-400 text-sm mt-2">{errors.time}</p>
+            <p className="text-red-700 text-sm mt-2">{errors.time}</p>
           )}
 
         </div>
@@ -196,7 +196,7 @@ function toISODateOnly(date: Date): string {
         {/* GUESTS */}
         <div className="mt-9">
 
-          <Content className="font-viaoda mb-5">Number Of Guests</Content>
+          <Content className="font-medium mb-4">Number Of Guests</Content>
 
           <GuestPicker
             guests={state.guests}
@@ -204,7 +204,7 @@ function toISODateOnly(date: Date): string {
           />
 
           {errors.slot && (
-            <p className="text-red-400 text-sm mt-2">{errors.slot}</p>
+            <p className="text-red-700 text-sm mt-2">{errors.slot}</p>
           )}
 
 
@@ -213,7 +213,7 @@ function toISODateOnly(date: Date): string {
         {/* PACKAGE */}
         <div className="mt-9">
 
-          <Content className="font-viaoda mb-5">Select Package</Content>
+          <Content className="font-medium mb-4">Select Package</Content>
 
           <PackageSelect
             value={state.packageId}
@@ -224,11 +224,11 @@ function toISODateOnly(date: Date): string {
         </div>
 
         {/* TOTAL */}
-        <div className="mt-10 -mx-4 sm:-mx-10 px-4 sm:px-10 border-t border-white/20 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between">
+        <div className="mt-10 -mx-5 sm:-mx-10 px-5 sm:px-10 border-t border-ink/20 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between">
 
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center w-full">
+          <div className="flex justify-between items-start sm:items-center gap-4 w-full">
 
-            <Content className="font-viaoda mb-2">Total Price</Content>
+            <Content className="font-medium mb-2">Total Price</Content>
 
             <div className="text-right">
 
@@ -236,13 +236,13 @@ function toISODateOnly(date: Date): string {
                 AED {state.total.toLocaleString()}
               </div>
 
-              <div className="text-base sm:text-lg text-white/50">
+              <div className="text-base sm:text-lg text-taupe">
                 {state.guests} guests ×{" "}
                 {state.packageId
                   ? packages.find((p) => p._id === state.packageId)?.title
                   : "No package selected"}
               </div>
-              <div className="text-base sm:text-lg text-white/50">
+              <div className="text-base sm:text-lg text-taupe">
                (VAT excluded)
               </div>
 
@@ -256,13 +256,13 @@ function toISODateOnly(date: Date): string {
         <button
           type="submit"
           disabled={availabilityLoading}
-          className="w-full py-3 sm:py-4 text-lg sm:text-xl font-viaoda tracking-wide transition bg-white text-black mt-9 disabled:opacity-40"
+          className="btn-clay w-full mt-9 disabled:opacity-40"
         >
-          {availabilityLoading ? "Checking availability..." : "CONFIRM & PAY"}
+          {availabilityLoading ? "Checking availability..." : "Confirm & pay"}
         </button>
 
         {bookingStatus.error && (
-          <p className="text-red-400 text-sm mt-2">{bookingStatus.error}</p>
+          <p className="text-red-700 text-sm mt-2">{bookingStatus.error}</p>
         )}
 
       </form>
@@ -337,4 +337,4 @@ function toISODateOnly(date: Date): string {
       />
     </>
   );
-}
+}
