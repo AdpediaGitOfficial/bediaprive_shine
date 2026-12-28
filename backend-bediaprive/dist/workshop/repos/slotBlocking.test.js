@@ -36,7 +36,9 @@ jest.mock('../models/workshopModel', () => ({
 }));
 jest.mock('../models/workshopBookingModel', () => ({
     __esModule: true,
-    default: { aggregate: jest.fn(async () => []) },
+    default: {
+        find: jest.fn(() => ({ select: () => ({ sort: () => ({ lean: async () => [] }) }) })),
+    },
 }));
 jest.mock('../../studio/models/blockedTimeModel', () => ({
     __esModule: true,

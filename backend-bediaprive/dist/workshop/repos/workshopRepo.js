@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.trackingTokenExistsRepo = exports.countTrackedBookingsByStatusRepo = exports.findActiveTrackedBookingsRepo = exports.getBookingByTrackingTokenRepo = exports.getBookingForTrackingRepo = exports.softDeleteBookings = exports.countDeletableBookings = exports.buildDeletableBookingsQuery = exports.fetchPotteryWorkshopCapacity = exports.redeemGiftBookingRepo = exports.getBookingByVoucherCodeRepo = exports.getGiftBookingByIdRepo = exports.getBookingsByIdsRepo = exports.clearCartRepo = exports.removeCartItemsByIndexRepo = exports.getCartByUserIdRepo = exports.createCartRepo = exports.fetchWorkshopBookingById = exports.getAllWorkshopBookings = exports.updateOrderItemsSlotTimes = exports.updateBookingsSlotTimesByIds = exports.updateBookingsPaymentStatusByIds = exports.claimOrderConfirmationMailRepo = exports.getOrderByIdRepo = exports.updateOrderPaymentStatus = exports.createWorkshopOrderRepo = exports.getSlotBookedCount = exports.createWorkshopBookingRepo = exports.getWorkshopByIdRepo = exports.fetchPotteryWorkshopAvailability = exports.fetchWorkshopAvailability = exports.createWorkshop = exports.updateWorkshopById = exports.deleteWorkshopById = exports.fetchWorkshopBySlug = exports.fetchWorkshopById = exports.fetchAllWorkshopsForAdmin = exports.fetchHomepageWorkshops = exports.fetchWorkshopsByCategory = exports.fetchAllWorkshops = exports.getWorkshopsCount = void 0;
+exports.trackingTokenExistsRepo = exports.countTrackedBookingsByStatusRepo = exports.findActiveTrackedBookingsRepo = exports.getBookingByTrackingTokenRepo = exports.getBookingForTrackingRepo = exports.softDeleteBookings = exports.countDeletableBookings = exports.buildDeletableBookingsQuery = exports.fetchPotteryWorkshopCapacity = exports.redeemGiftBookingRepo = exports.getBookingByVoucherCodeRepo = exports.getGiftBookingByIdRepo = exports.getBookingsByIdsRepo = exports.clearCartRepo = exports.removeCartItemsByIndexRepo = exports.getCartByUserIdRepo = exports.createCartRepo = exports.fetchWorkshopBookingById = exports.getAllWorkshopBookings = exports.updateOrderItemsSlotTimes = exports.updateBookingsSlotTimesByIds = exports.claimOrderConfirmationMailRepo = exports.getOrderByIdRepo = exports.updateOrderPaymentStatus = exports.createWorkshopOrderRepo = exports.setOrderStripeSessionRepo = exports.findOrderByBookingIdRepo = exports.findCustomerHoldsRepo = exports.markBookingRoomConflictRepo = exports.markBookingConfirmedRepo = exports.releaseBookingsRepo = exports.fetchSlotOccupancy = exports.createWorkshopBookingRepo = exports.getWorkshopByIdRepo = exports.fetchPotteryWorkshopAvailability = exports.fetchWorkshopAvailability = exports.createWorkshop = exports.updateWorkshopById = exports.deleteWorkshopById = exports.fetchWorkshopBySlug = exports.fetchWorkshopById = exports.fetchAllWorkshopsForAdmin = exports.fetchHomepageWorkshops = exports.fetchWorkshopsByCategory = exports.fetchAllWorkshops = exports.getWorkshopsCount = void 0;
 const objectIdParser_1 = require("../../utils/objectIdParser");
 const workshopModel_1 = __importDefault(require("../models/workshopModel"));
 const categoryModel_1 = __importDefault(require("../../category/models/categoryModel"));
@@ -15,23 +15,49 @@ const mongoose_1 = __importDefault(require("mongoose"));
 const cartModel_1 = __importDefault(require("../models/cartModel"));
 const slotOverlap_1 = require("../../utils/slotOverlap");
 const slotCapacity_1 = require("../../utils/slotCapacity");
+const priveRooms_1 = require("../../utils/priveRooms");
 const blockedTimes_1 = require("../../utils/blockedTimes");
 const blockedTimeRepo_1 = require("../../studio/repos/blockedTimeRepo");
 /**
- * Collects the slot ids of every active workshop that runs at any point during
- * the given time range. Studio capacity is shared, so an overlapping slot of a
- * different workshop consumes the same seats — e.g. the 06:30 PM - 08:30 PM
- * event slot shares the room with 06:00 PM - 07:30 PM and 08:00 PM - 09:30 PM.
+ * Everything taken in the studio during the given time range: confirmed
+ * bookings plus unpaid ones whose hold has not ended. The studio is shared, so
+ * an overlapping slot of a different workshop counts too — e.g. the 06:30 PM -
+ * 08:30 PM event slot shares it with 06:00 PM - 07:30 PM and 08:00 PM - 09:30 PM.
+ *
+ * A booking is matched by the times saved on it. Only older bookings without
+ * saved times are looked up through their workshop's slot, because that link
+ * breaks when the workshop's slots are edited.
  */
-const getOverlappingSlotIds = async (range) => {
-    const workshops = await workshopModel_1.default.find({
+const fetchSlotOccupancy = async (bookingDate, range, { excludeIds = [] } = {}) => {
+    const dateKey = (0, blockedTimes_1.toDateKey)(bookingDate);
+    if (!dateKey)
+        return (0, priveRooms_1.summariseOccupancy)([]);
+    const bookings = await workshopBookingModel_1.default
+        .find({
+        bookingDate: { $regex: `^${dateKey}` },
         isDeleted: false,
-        isActive: true,
-    });
-    return workshops.flatMap((workshop) => workshop.defaultSlots
-        .filter((slot) => (0, slotOverlap_1.doSlotsOverlap)({ startTime: slot.startTime, endTime: slot.endTime }, range))
-        .map((slot) => slot._id));
+        _id: { $nin: excludeIds },
+        $or: [
+            { bookingStatus: { $in: ['confirmed', 'paid'] } },
+            { bookingStatus: 'pending', holdExpiresAt: { $gt: new Date() } },
+        ],
+    })
+        .select('bookingType totalPeople room slotId startTime endTime')
+        .sort({ createdAt: 1 })
+        .lean();
+    const slotById = new Map();
+    if (bookings.some((booking) => !booking.startTime || !booking.endTime)) {
+        const workshops = await workshopModel_1.default.find({}).select('defaultSlots').lean();
+        workshops.forEach((workshop) => (workshop.defaultSlots || []).forEach((slot) => slotById.set(String(slot._id), slot)));
+    }
+    return (0, priveRooms_1.summariseOccupancy)(bookings.filter((booking) => {
+        const times = booking.startTime && booking.endTime ? booking : slotById.get(String(booking.slotId));
+        return times
+            ? (0, slotOverlap_1.doSlotsOverlap)({ startTime: times.startTime, endTime: times.endTime }, range)
+            : false;
+    }));
 };
+exports.fetchSlotOccupancy = fetchSlotOccupancy;
 const getWorkshopsCount = async (query) => {
     return await workshopModel_1.default.countDocuments(query);
 };
@@ -469,29 +495,21 @@ const fetchWorkshopAvailability = async (data) => {
     if (await (0, blockedTimeRepo_1.findBlockForSlot)(bookingDate, { startTime: slot.startTime, endTime: slot.endTime })) {
         return { available: false, isBlocked: true, reason: blockedTimes_1.SLOT_BLOCKED_REASON };
     }
-    //  Every slot sharing the studio with the selected one
-    const matchingSlotIds = await getOverlappingSlotIds({
+    const occupancy = await (0, exports.fetchSlotOccupancy)(bookingDate, {
         startTime: slot.startTime,
         endTime: slot.endTime,
     });
-    //  Count confirmed people
-    const aggregation = await workshopBookingModel_1.default.aggregate([
-        {
-            $match: {
-                bookingDate: bookingDate,
-                slotId: { $in: matchingSlotIds },
-                bookingStatus: { $in: ['confirmed', 'paid'] },
-                isDeleted: false,
-            },
-        },
-        {
-            $group: {
-                _id: null,
-                totalPeople: { $sum: '$totalPeople' },
-            },
-        },
-    ]);
-    const existingPeople = aggregation.length > 0 ? aggregation[0].totalPeople : 0;
+    //  Privé: is there a private room for this group?
+    if ((0, priveRooms_1.isPriveBooking)(bookingType)) {
+        const { room, reason } = (0, priveRooms_1.allocateRoom)(Number(guests), occupancy);
+        return {
+            available: !!room,
+            isBlocked: false,
+            ...(reason ? { reason } : {}),
+            availableCount: (0, priveRooms_1.largestGroupFor)(occupancy),
+        };
+    }
+    const existingPeople = occupancy.bookedSeats;
     //  25 for an events booking holding the slot alone, otherwise the slot's
     //  ordinary capacity.
     const MAX_CAPACITY = (0, slotCapacity_1.resolveSlotCapacity)(bookingType, existingPeople, slot.capacity);
@@ -679,29 +697,11 @@ const fetchPotteryWorkshopAvailability = async (data) => {
             remainingCapacity: 0,
         };
     }
-    // Find every slot that overlaps the selected one
-    const matchingSlotIds = await getOverlappingSlotIds({
+    // Count booked seats, a private room counting as full
+    const { bookedSeats: bookedCount } = await (0, exports.fetchSlotOccupancy)(bookingDate, {
         startTime: slot.startTime,
         endTime: slot.endTime,
     });
-    // Count booked guests
-    const aggregation = await workshopBookingModel_1.default.aggregate([
-        {
-            $match: {
-                bookingDate,
-                slotId: { $in: matchingSlotIds },
-                bookingStatus: { $in: ['confirmed', 'paid'] },
-                isDeleted: false,
-            },
-        },
-        {
-            $group: {
-                _id: null,
-                totalPeople: { $sum: '$totalPeople' },
-            },
-        },
-    ]);
-    const bookedCount = aggregation.length > 0 ? aggregation[0].totalPeople : 0;
     // 25 for an events booking with the slot to itself, otherwise the ordinary
     // shared-studio capacity.
     const MAX_CAPACITY = (0, slotCapacity_1.resolveSlotCapacity)(bookingType, bookedCount, slot.capacity);
@@ -770,34 +770,65 @@ const createWorkshopBookingRepo = async (data, session) => {
     return await workshopBookingModel_1.default.create(data);
 };
 exports.createWorkshopBookingRepo = createWorkshopBookingRepo;
-const getSlotBookedCount = async (bookingDate, startTime, endTime) => {
-    // Get all slot ids that overlap the requested time range
-    const matchingSlotIds = await getOverlappingSlotIds({ startTime, endTime });
-    const aggregation = await workshopBookingModel_1.default.aggregate([
-        {
-            $match: {
-                bookingDate,
-                slotId: {
-                    $in: matchingSlotIds,
-                },
-                bookingStatus: {
-                    $in: ['confirmed', 'paid'],
-                },
-                isDeleted: false,
-            },
-        },
-        {
-            $group: {
-                _id: null,
-                totalPeople: {
-                    $sum: '$totalPeople',
-                },
-            },
-        },
-    ]);
-    return aggregation.length > 0 ? aggregation[0].totalPeople : 0;
+/** Gives up the places of unpaid bookings. Paid ones are never touched. */
+const releaseBookingsRepo = async (bookingIds) => {
+    if (!bookingIds?.length)
+        return null;
+    return await workshopBookingModel_1.default.updateMany({ _id: { $in: bookingIds }, bookingStatus: 'pending', paymentStatus: 'pending' }, { $set: { bookingStatus: 'cancelled' }, $unset: { holdExpiresAt: 1, room: 1 } });
 };
-exports.getSlotBookedCount = getSlotBookedCount;
+exports.releaseBookingsRepo = releaseBookingsRepo;
+const markBookingConfirmedRepo = async (bookingId, room) => {
+    return await workshopBookingModel_1.default.updateOne({ _id: bookingId }, {
+        $set: {
+            paymentStatus: 'paid',
+            bookingStatus: 'confirmed',
+            isDeleted: false,
+            ...(room ? { room } : {}),
+        },
+        $unset: { holdExpiresAt: 1 },
+    });
+};
+exports.markBookingConfirmedRepo = markBookingConfirmedRepo;
+const markBookingRoomConflictRepo = async (bookingId) => {
+    return await workshopBookingModel_1.default.updateOne({ _id: bookingId }, {
+        $set: {
+            paymentStatus: 'paid',
+            bookingStatus: 'pending',
+            roomConflict: true,
+            isDeleted: false,
+        },
+        $unset: { holdExpiresAt: 1, room: 1 },
+    });
+};
+exports.markBookingRoomConflictRepo = markBookingRoomConflictRepo;
+/** Unpaid places this same customer (email and phone) still holds on a date. */
+const findCustomerHoldsRepo = async (customer, bookingDate) => {
+    if (!customer?.email || !customer?.phone || !bookingDate)
+        return [];
+    return await workshopBookingModel_1.default
+        .find({
+        bookingDate,
+        isDeleted: false,
+        bookingStatus: 'pending',
+        holdExpiresAt: { $gt: new Date() },
+        'customer.email': String(customer.email),
+        'customer.phone': String(customer.phone),
+    })
+        .select('startTime endTime')
+        .lean();
+};
+exports.findCustomerHoldsRepo = findCustomerHoldsRepo;
+const findOrderByBookingIdRepo = async (bookingId) => {
+    return await workshopOrders_1.default
+        .findOne({ 'items.bookingId': bookingId, paymentStatus: 'pending' })
+        .select('+stripeSessionId')
+        .lean();
+};
+exports.findOrderByBookingIdRepo = findOrderByBookingIdRepo;
+const setOrderStripeSessionRepo = async (orderId, stripeSessionId) => {
+    return await workshopOrders_1.default.updateOne({ _id: orderId }, { $set: { stripeSessionId } });
+};
+exports.setOrderStripeSessionRepo = setOrderStripeSessionRepo;
 const createWorkshopOrderRepo = async (data, session) => {
     if (session) {
         const order = await workshopOrders_1.default.create([data], { session });
@@ -836,13 +867,6 @@ const claimOrderConfirmationMailRepo = async (orderId) => {
     return !!claimed;
 };
 exports.claimOrderConfirmationMailRepo = claimOrderConfirmationMailRepo;
-const updateBookingsPaymentStatusByIds = async (bookingIds, paymentStatus) => {
-    return await workshopBookingModel_1.default.updateMany({ _id: { $in: bookingIds } }, {
-        paymentStatus: paymentStatus,
-        bookingStatus: paymentStatus === 'paid' ? 'confirmed' : 'pending',
-    });
-};
-exports.updateBookingsPaymentStatusByIds = updateBookingsPaymentStatusByIds;
 /**
  * Stamps each booking with the times of the slot it was booked into. One
  * bulkWrite instead of an update per booking, since a single order can contain
@@ -957,6 +981,8 @@ const fetchWorkshopBookingById = async (id) => {
         giftValidity: 1,
         customer: 1,
         slotId: 1,
+        room: 1,
+        roomConflict: 1,
         tracking: 1,
         createdAt: 1,
     })
@@ -982,6 +1008,8 @@ const fetchWorkshopBookingById = async (id) => {
         slotEndTime,
         items: booking.items,
         totalPeople: booking.totalPeople,
+        room: booking.room,
+        roomConflict: !!booking.roomConflict,
         totalAmount: booking.totalAmount,
         currency: booking.currency,
         taxPercent: booking.taxPercent,
@@ -1109,11 +1137,13 @@ const getBookingByVoucherCodeRepo = async (bookingId, voucherCode) => {
     });
 };
 exports.getBookingByVoucherCodeRepo = getBookingByVoucherCodeRepo;
-const redeemGiftBookingRepo = async (bookingId, bookingDate, slotId) => {
-    return workshopBookingModel_1.default.findByIdAndUpdate(bookingId, {
+const redeemGiftBookingRepo = async (bookingId, bookingDate, slot) => {
+    return workshopBookingModel_1.default.findOneAndUpdate({ _id: bookingId, giftStatus: { $ne: 'redeemed' } }, {
         $set: {
             bookingDate,
-            slotId,
+            slotId: slot._id,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
             giftStatus: 'redeemed',
             bookingStatus: 'confirmed',
         },
@@ -1135,31 +1165,10 @@ const fetchPotteryWorkshopCapacity = async (data) => {
             remainingCapacity: 0,
         };
     }
-    // Find all slot ids that overlap the requested time range
-    const matchingSlotIds = await getOverlappingSlotIds({ startTime, endTime });
-    const aggregation = await workshopBookingModel_1.default.aggregate([
-        {
-            $match: {
-                bookingDate,
-                slotId: {
-                    $in: matchingSlotIds,
-                },
-                bookingStatus: {
-                    $in: ['confirmed', 'paid'],
-                },
-                isDeleted: false,
-            },
-        },
-        {
-            $group: {
-                _id: null,
-                bookedCount: {
-                    $sum: '$totalPeople',
-                },
-            },
-        },
-    ]);
-    const bookedCount = aggregation.length > 0 ? aggregation[0].bookedCount : 0;
+    const { bookedSeats: bookedCount } = await (0, exports.fetchSlotOccupancy)(bookingDate, {
+        startTime,
+        endTime,
+    });
     // An events booking is allowed 25 only while it has the slot to itself; once
     // anything else is confirmed in an overlapping slot it drops to the ordinary
     // shared-studio capacity.
@@ -1186,6 +1195,8 @@ const buildDeletableBookingsQuery = (filters) => {
         // A completed booking whose pieces are still in the kiln is live work with
         // a tracking link already in the customer's inbox, so it is off limits too.
         'tracking.status': { $exists: false },
+        // Somebody is on the payment page for this booking right now.
+        holdExpiresAt: { $not: { $gt: new Date() } },
     };
     if (filters.ids && filters.ids.length) {
         query._id = { $in: filters.ids.map((id) => new mongoose_1.default.Types.ObjectId(id)) };
@@ -1193,6 +1204,9 @@ const buildDeletableBookingsQuery = (filters) => {
         // active when the rows were picked must not narrow it any further.
         return query;
     }
+    // Paid but without a room: the studio still owes this customer an answer, so
+    // it is only ever removed by picking it.
+    query.roomConflict = { $ne: true };
     if (filters.search) {
         query.$or = [
             { bookingNumber: { $regex: filters.search, $options: 'i' } },

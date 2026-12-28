@@ -91,6 +91,19 @@
 <td>{{ booking?.bookingDate | date:'mediumDate' }}</td>
 </tr>
 
+<tr *ngIf="booking?.room">
+<td>Room</td>
+<td>{{ roomLabels[booking.room] }}</td>
+</tr>
+
+<tr *ngIf="booking?.roomConflict">
+<td>Room</td>
+<td>
+<nz-tag nzColor="red">No room</nz-tag>
+Paid after the room was given to another group. Contact the customer.
+</td>
+</tr>
+
 <tr>
 <td>Booking Status</td>
 <td>

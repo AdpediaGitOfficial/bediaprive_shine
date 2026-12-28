@@ -9,7 +9,7 @@ import GuestPicker from "./GuestPicker";
 import PackageSelect from "./PackageSelect";
 import { Content } from "../ui";
 import { Experience } from "@/types";
-import { getWorkshopAvailability, createWorkshopBooking } from "@/services/api";
+import { BookingRefusedError, getWorkshopAvailability, createWorkshopBooking } from "@/services/api";
 import { usePackageContext } from "@/contexts/PackageContext";
 import BillingModal from "./BllingModal";
 
@@ -35,9 +35,11 @@ export default function BookingForm({ experience }: BookingFormProps) {
 
   const [errors, setErrors] = useState<{ date?: string; time?: string; slot?: string }>({});
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
-  const [availabilityResult, setAvailabilityResult] = useState<string | null>(null);
   const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [showBillingModal, setShowBillingModal] = useState(false);
+  // biggest group that can still book the chosen date and time
+  const [largestGroup, setLargestGroup] = useState<number | null>(null);
+  const [availabilityVersion, setAvailabilityVersion] = useState(0);
 
   const [bookingStatus, setBookingStatus] = useState<{
     loading?: boolean;
@@ -73,6 +75,36 @@ export default function BookingForm({ experience }: BookingFormProps) {
       setErrors((prev) => ({ ...prev, time: undefined }));
     }
   }, [state.time]);
+
+  // show what is still free as soon as a date and time are chosen
+  useEffect(() => {
+    setLargestGroup(null);
+    const workshopId = (experience as any)._id ?? (experience as any).id;
+    if (!state.date || !state.time || !workshopId) return;
+
+    let ignore = false;
+    getWorkshopAvailability({
+      slotId: state.time,
+      workshopId,
+      bookingDate: state.date,
+      guests: 2,
+    })
+      .then((res) => {
+        const count = res?.raw?.result?.availableCount;
+        if (!ignore && typeof count === "number") setLargestGroup(count);
+      })
+      // only a hint: the real check runs on submit
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [state.date, state.time, availabilityVersion, experience]);
+
+  // clear the guests error once the number, date or time changes
+  useEffect(() => {
+    setErrors((prev) => (prev.slot ? { ...prev, slot: undefined } : prev));
+  }, [state.guests, state.date, state.time]);
+
 function toISODateOnly(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -83,7 +115,6 @@ function toISODateOnly(date: Date): string {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    setAvailabilityResult(null);
     setAvailabilityError(null);
 
     const newErrors: { date?: string; time?: string } = {};
@@ -115,28 +146,13 @@ function toISODateOnly(date: Date): string {
         return;
       }
 
-      // slot not available
+      // no room for this group
       if (!result.available) {
-        setErrors({
-          time: result.reason || "Selected time slot is not available",
-        });
+        const reason = result.reason || "Selected time slot is not available";
+        // another number of guests may still fit, so point at the guests field
+        setErrors(result.availableCount > 0 ? { slot: reason } : { time: reason });
+        setAvailabilityVersion((v) => v + 1);
         return;
-      }
-
-      // capacity check
-      if (
-        typeof result.availableCount === "number" &&
-        result.availableCount < state.guests
-      ) {
-        setErrors({
-          slot: `Only ${result.availableCount} slots available`,
-        });
-        return;
-      }
-
-      // show remaining slots message
-      if (typeof result.availableCount === "number") {
-        setAvailabilityResult(`Only ${result.availableCount} slots left!`);
       }
 
       // open billing modal
@@ -202,6 +218,14 @@ function toISODateOnly(date: Date): string {
             guests={state.guests}
             onChange={actions.setGuests}
           />
+
+          {largestGroup !== null && !errors.slot && !errors.time && (
+            <p className="text-white/60 text-sm mt-3" aria-live="polite">
+              {largestGroup > 0
+                ? `Available for up to ${largestGroup} guests at this time`
+                : "This time is fully booked. Please choose another time"}
+            </p>
+          )}
 
           {errors.slot && (
             <p className="text-red-400 text-sm mt-2">{errors.slot}</p>
@@ -326,6 +350,13 @@ function toISODateOnly(date: Date): string {
             } 
           } catch (err: any) {
             console.error("Booking failed", err);
+            if (err instanceof BookingRefusedError) {
+              // e.g. somebody else took the room meanwhile: stay on the form
+              setShowBillingModal(false);
+              setErrors({ slot: err.message });
+              setAvailabilityVersion((v) => v + 1);
+              return;
+            }
             const msg = err?.message || "Booking error";
             setBookingStatus({ error: msg });
             // navigate to failure route with message

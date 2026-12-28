@@ -13,6 +13,12 @@ export class BookingDetailComponent implements OnInit {
   booking: any;
   id!: string;
 
+  roomLabels: { [key: string]: string } = {
+    room1: 'Privé Room 1',
+    room2: 'Privé Room 2',
+    both: 'Privé Room 1 + Room 2',
+  };
+
   constructor(
     private route: ActivatedRoute,
     private commonService: CommonService,

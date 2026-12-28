@@ -59,6 +59,8 @@ const orderSchema = new mongoose_1.Schema({
     grandTotal: { type: Number, required: true },
     currency: { type: String, default: 'AED' },
     paymentId: String,
+    // Left out of normal reads: the order endpoint is public.
+    stripeSessionId: { type: String, select: false },
     paymentMethod: String,
     paymentStatus: {
         type: String,

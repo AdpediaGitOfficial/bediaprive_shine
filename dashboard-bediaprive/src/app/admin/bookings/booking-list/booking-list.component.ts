@@ -11,6 +11,12 @@ export class BookingListComponent implements OnInit {
 
   bookingList: any[] = [];
 
+  roomLabels: { [key: string]: string } = {
+    room1: 'Privé Room 1',
+    room2: 'Privé Room 2',
+    both: 'Privé Room 1 + Room 2',
+  };
+
   pageIndex: number = 1;
   pageSize: number = 10;
   total: number = 0;

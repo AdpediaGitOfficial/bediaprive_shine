@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendGiftVoucherMail = exports.sendPriveBookingConfirmationMail = exports.sendWorkshopBookingConfirmationMail = void 0;
+exports.sendRoomConflictMail = exports.sendGiftVoucherMail = exports.sendPriveBookingConfirmationMail = exports.sendWorkshopBookingConfirmationMail = void 0;
+const priveRooms_1 = require("../utils/priveRooms");
 const mailService_1 = require("./mailService");
 const sendWorkshopBookingConfirmationMail = async ({ order, bookingsData, to, cc }) => {
     try {
@@ -397,6 +398,14 @@ const sendPriveBookingConfirmationMail = async ({ order, bookingsData }) => {
             year: 'numeric',
         });
         const eventTime = `${firstBooking.slot?.startTime || '-'} - ${firstBooking.slot?.endTime || '-'}`;
+        const room = (0, priveRooms_1.roomLabel)(firstBooking.booking.room);
+        const roomRow = room
+            ? `
+                <tr>
+                  <td width="40%" class="row-label text-muted" style="padding:3px 0;color:#4b5563;vertical-align:top;">Room</td>
+                  <td align="left" class="row-value text-strong" style="word-break:break-word;padding:3px 0;color:#111827;font-weight:500;vertical-align:top;">${room}</td>
+                </tr>`
+            : '';
         const html = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -623,7 +632,7 @@ const sendPriveBookingConfirmationMail = async ({ order, bookingsData }) => {
                 <tr>
                   <td width="40%" class="row-label text-muted" style="padding:3px 0;color:#4b5563;vertical-align:top;">No. of Guests</td>
                   <td align="left" class="row-value text-strong" style="word-break:break-word;padding:3px 0;color:#111827;font-weight:500;vertical-align:top;">${firstBooking.booking.totalPeople}</td>
-                </tr>
+                </tr>${roomRow}
               </table>
             </td>
           </tr>
@@ -764,6 +773,37 @@ const sendPriveBookingConfirmationMail = async ({ order, bookingsData }) => {
     }
 };
 exports.sendPriveBookingConfirmationMail = sendPriveBookingConfirmationMail;
+/**
+ * Tells the studio that a customer paid after their place was given away, so
+ * somebody can offer another time or a refund. Goes to the studio only.
+ */
+const sendRoomConflictMail = async ({ order, bookingsData }) => {
+    const studioEmail = process.env.CC_EMAIL || process.env.CLIENT_MAIL;
+    const text = [
+        'A customer has paid, but their room was already taken when the payment arrived.',
+        'The booking is NOT confirmed. Please contact the customer to offer another time or a refund.',
+        '',
+        `Order: ${order.orderNumber}`,
+        ...bookingsData.flatMap(({ booking, startTime, endTime }) => [
+            '',
+            `Booking: ${booking.bookingNumber}`,
+            `Date: ${booking.bookingDate}, ${startTime} - ${endTime}`,
+            `Guests: ${booking.totalPeople}`,
+            `Paid: ${booking.currency} ${booking.grandTotal}`,
+            `Customer: ${booking.customer?.firstName} ${booking.customer?.lastName}`,
+            `Phone: ${booking.customer?.phone}`,
+            `Email: ${booking.customer?.email}`,
+        ]),
+    ].join('\n');
+    console.error('ROOM CONFLICT:', order.orderNumber);
+    try {
+        await (0, mailService_1.sendEmail)(studioEmail, `ACTION NEEDED: paid booking without a room - ${order.orderNumber}`, text);
+    }
+    catch (error) {
+        console.error('ROOM CONFLICT EMAIL FAILED:', error?.message);
+    }
+};
+exports.sendRoomConflictMail = sendRoomConflictMail;
 const sendGiftVoucherMail = async ({ booking, voucherPath }) => {
     try {
         // The gift card email goes to the purchaser only; the recipient gets the

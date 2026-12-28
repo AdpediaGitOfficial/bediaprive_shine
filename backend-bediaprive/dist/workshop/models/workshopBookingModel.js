@@ -74,6 +74,17 @@ const workshopBookingSchema = new mongoose_1.Schema({
     // so later reads don't have to resolve the slot from the workshop again.
     startTime: { type: String }, // "10:00"
     endTime: { type: String }, // "12:00"
+    /**
+     * Privé bookings only: the room(s) this group has to itself. Bedia Pottery
+     * bookings, and Privé bookings made before rooms existed, have none.
+     */
+    room: { type: String, enum: ['room1', 'room2', 'both'] },
+    // While the customer pays, the place is held until this time. Past it, an
+    // unpaid booking no longer counts and the place is open again.
+    holdExpiresAt: { type: Date },
+    // Paid after the hold ended, when the place had gone to somebody else. Not
+    // confirmed: the studio must offer another time or a refund.
+    roomConflict: { type: Boolean },
     items: [bookingItemSchema],
     makingType: { type: String },
     totalPeople: { type: Number, required: true },
@@ -198,6 +209,7 @@ const workshopBookingSchema = new mongoose_1.Schema({
     },
 }, { timestamps: true });
 workshopBookingSchema.index({ workshopId: 1, bookingDate: 1, slotId: 1 });
+workshopBookingSchema.index({ bookingDate: 1, bookingStatus: 1 });
 workshopBookingSchema.index({ userId: 1 });
 // The public tracking page looks a booking up by nothing but this token.
 workshopBookingSchema.index({ 'tracking.token': 1 }, { sparse: true });

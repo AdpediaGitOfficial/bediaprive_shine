@@ -7,6 +7,7 @@ exports.checkPotteryWorkshopCapacity = exports.confirmGiftRedemption = exports.v
 const express_async_handler_1 = __importDefault(require("express-async-handler"));
 const crypto_1 = require("crypto");
 const workshopUseCase_1 = require("../useCases/workshopUseCase");
+const reservationUseCase_1 = require("../useCases/reservationUseCase");
 const stripe_1 = require("../../config/stripe");
 const workshopRepo_1 = require("../repos/workshopRepo");
 const express_validator_1 = require("express-validator");
@@ -250,7 +251,7 @@ const stripeWebhookController = async (req, res) => {
             }
             const bookingIds = order.items.map((item) => item.bookingId);
             // Mark the bookings paid, then load the (now-updated) booking documents.
-            await (0, workshopRepo_1.updateBookingsPaymentStatusByIds)(bookingIds, 'paid');
+            const conflictIds = await (0, reservationUseCase_1.confirmPaidBookings)(bookingIds);
             console.log('BOOKINGS UPDATED');
             //***************************Send Email
             const orderData = order;
@@ -301,7 +302,12 @@ const stripeWebhookController = async (req, res) => {
                 }
                 console.log('SLOT TIMES UPDATED');
             }
-            const primaryBooking = bookings[0];
+            // Paid, but the place had gone before the payment arrived. These get no
+            // confirmation email; the studio is told instead.
+            const isConflict = ({ booking }) => conflictIds.includes(String(booking._id));
+            const conflictDetails = bookingDetails.filter(isConflict);
+            const confirmedDetails = bookingDetails.filter((detail) => !isConflict(detail));
+            const primaryBooking = confirmedDetails[0]?.booking;
             const bookingType = primaryBooking?.bookingType;
             // Generate a voucher and send the gift email for EVERY gift booking in the
             // order. With cart checkout, gift bookings can appear anywhere among the
@@ -319,14 +325,17 @@ const stripeWebhookController = async (req, res) => {
             // The order-confirmation email and the per-gift voucher work are
             // independent, so run them all concurrently instead of one after another.
             await Promise.all([
-                !shouldSendConfirmation
+                shouldSendConfirmation && conflictDetails.length
+                    ? (0, workshopBookingMailService_1.sendRoomConflictMail)({ order: orderData, bookingsData: conflictDetails })
+                    : Promise.resolve(),
+                !shouldSendConfirmation || !confirmedDetails.length
                     ? Promise.resolve()
                     : bookingType === 'gift' || bookingType === 'pottery' || bookingType === 'events'
                         ? (0, workshopBookingMailService_1.sendWorkshopBookingConfirmationMail)({
                             order: orderData,
-                            bookingsData: bookingDetails,
+                            bookingsData: confirmedDetails,
                         })
-                        : (0, workshopBookingMailService_1.sendPriveBookingConfirmationMail)({ order: orderData, bookingsData: bookingDetails }),
+                        : (0, workshopBookingMailService_1.sendPriveBookingConfirmationMail)({ order: orderData, bookingsData: confirmedDetails }),
                 ...giftBookings.map((giftBooking) => processGiftBooking(giftBooking)),
             ]);
             try {

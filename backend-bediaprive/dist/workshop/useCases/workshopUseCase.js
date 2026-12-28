@@ -17,6 +17,9 @@ const categoryRepo_1 = require("../../category/repos/categoryRepo");
 const stripe_1 = require("../../config/stripe");
 const workshopBookingMailService_1 = require("../../services/workshopBookingMailService");
 const potteryTrackingUseCase_1 = require("./potteryTrackingUseCase");
+const bookingLockRepo_1 = require("../repos/bookingLockRepo");
+const reservationUseCase_1 = require("./reservationUseCase");
+const blockedTimes_1 = require("../../utils/blockedTimes");
 const blockedTimeUseCase_1 = require("../../studio/useCases/blockedTimeUseCase");
 const mongoose_1 = __importDefault(require("mongoose"));
 const getAllWorkshopsUseCase = async (queryParams) => {
@@ -320,6 +323,45 @@ exports.checkPotteryWorkshopAvailabilityUseCase = checkPotteryWorkshopAvailabili
 //     throw error;
 //   }
 // };
+/**
+ * The last step of every checkout: hold the places, write the order and open
+ * the payment page. When the order or the payment page fails, the places are
+ * given back at once.
+ */
+const placeOrder = async (drafts, customer, bookingTypes, totals) => {
+    await (0, reservationUseCase_1.releaseOwnHolds)(customer, drafts);
+    const bookings = await (0, reservationUseCase_1.reserveBookings)(drafts);
+    try {
+        const order = await (0, workshopRepo_1.createWorkshopOrderRepo)({
+            ...totals,
+            items: bookings.map((booking) => ({
+                bookingId: booking._id,
+                workshopId: booking.workshopId,
+                bookingDate: booking.bookingDate,
+                slotId: booking.slotId,
+                totalAmount: booking.grandTotal,
+            })),
+            taxPercent: 5,
+            currency: 'AED',
+            paymentStatus: 'pending',
+            isDeleted: false,
+        });
+        if (!order) {
+            throw new appError_1.default('Order creation failed', httpStatus_1.HttpStatus.BAD_REQUEST);
+        }
+        // Only a held place needs the payment page to close in time.
+        const session = await (0, exports.createOrderPaymentSessionUseCase)(order, bookingTypes, drafts.some(({ slot }) => slot) ? reservationUseCase_1.CHECKOUT_MINUTES : undefined);
+        if (!session.url) {
+            throw new appError_1.default('Stripe session URL not generated', httpStatus_1.HttpStatus.BAD_REQUEST);
+        }
+        await (0, workshopRepo_1.setOrderStripeSessionRepo)(order._id, session.id);
+        return { checkoutUrl: session.url, orderId: order._id };
+    }
+    catch (error) {
+        await (0, workshopRepo_1.releaseBookingsRepo)(bookings.map((booking) => booking._id));
+        throw error;
+    }
+};
 const createWorkshopBookingUseCase = async (data) => {
     // const session = await mongoose.startSession();
     // session.startTransaction();
@@ -328,10 +370,10 @@ const createWorkshopBookingUseCase = async (data) => {
     let orderSubtotal = 0;
     let orderTaxAmount = 0;
     let orderGrandTotal = 0;
-    const orderItems = [];
+    const drafts = [];
     for (const workshopInput of data.workshops) {
         const workshop = await (0, workshopRepo_1.getWorkshopByIdRepo)(workshopInput.workshopId);
-        if (!workshop) {
+        if (!workshop || workshop.isDeleted || !workshop.isActive) {
             throw new appError_1.default('Workshop not found', httpStatus_1.HttpStatus.NOT_FOUND);
         }
         // const slot = workshop.defaultSlots.find((s: any) => s._id.equals(workshopInput.slotId));
@@ -344,6 +386,17 @@ const createWorkshopBookingUseCase = async (data) => {
             if (!slot) {
                 throw new appError_1.default('Selected slot not found', httpStatus_1.HttpStatus.BAD_REQUEST);
             }
+            const bookingDate = (0, blockedTimes_1.toDateKey)(workshopInput.bookingDate);
+            if (!bookingDate) {
+                throw new appError_1.default('Booking date is required', httpStatus_1.HttpStatus.BAD_REQUEST);
+            }
+            workshopInput.bookingDate = bookingDate;
+            // Days and dates the studio has closed for this workshop
+            const dayName = new Date(bookingDate).toLocaleDateString('en-US', { weekday: 'long' });
+            if (workshop.nonAvailabilityDays?.includes(dayName) ||
+                workshop.nonAvailabilityDates?.includes(bookingDate)) {
+                throw new appError_1.default('Workshop not available on selected date', httpStatus_1.HttpStatus.BAD_REQUEST);
+            }
             // Reject slots that have already started in UAE time
             if ((0, exports.isBookingSlotExpired)(data.bookingType, workshopInput.bookingDate, slot.startTime)) {
                 throw new appError_1.default('Selected workshop date and time have already passed', httpStatus_1.HttpStatus.BAD_REQUEST);
@@ -352,34 +405,6 @@ const createWorkshopBookingUseCase = async (data) => {
             await (0, blockedTimeUseCase_1.assertSlotNotBlocked)(workshopInput.bookingDate, slot);
         }
         const totalRequestedPeople = workshopInput.items.reduce((sum, item) => sum + item.people, 0);
-        // const bookedCount = await getSlotBookedCount(
-        //   workshopInput.workshopId,
-        //   workshopInput.bookingDate,
-        //   workshopInput.slotId,
-        // );
-        // if (bookedCount + totalRequestedPeople > slot.capacity) {
-        //   throw new AppError('Slot capacity exceeded', HttpStatus.BAD_REQUEST);
-        // }
-        if (data.bookingType !== 'gift' && slot) {
-            // const bookedCount = await getSlotBookedCount(
-            //   workshopInput.workshopId,
-            //   workshopInput.bookingDate,
-            //   workshopInput.slotId,
-            // );
-            // if (bookedCount + totalRequestedPeople > slot.capacity) {
-            //   throw new AppError('Slot capacity exceeded', HttpStatus.BAD_REQUEST);
-            // }
-            const bookedCount = await (0, workshopRepo_1.getSlotBookedCount)(workshopInput.bookingDate, slot.startTime, slot.endTime);
-            // Events get 25 seats only while nothing else holds the slot; otherwise
-            // they share the ordinary studio capacity like any other booking.
-            if ((0, slotCapacity_1.isEventBlockedByExistingBookings)(data.bookingType, bookedCount, totalRequestedPeople)) {
-                throw new appError_1.default(slotCapacity_1.EVENT_SLOT_NOT_EXCLUSIVE_REASON, httpStatus_1.HttpStatus.BAD_REQUEST);
-            }
-            const MAX_CAPACITY = (0, slotCapacity_1.resolveSlotCapacity)(data.bookingType, bookedCount);
-            if (bookedCount + totalRequestedPeople > MAX_CAPACITY) {
-                throw new appError_1.default(`Only ${MAX_CAPACITY - bookedCount} seats remaining`, httpStatus_1.HttpStatus.BAD_REQUEST);
-            }
-        }
         let totalAmount = 0;
         const validatedItems = [];
         for (const item of workshopInput.items) {
@@ -406,7 +431,7 @@ const createWorkshopBookingUseCase = async (data) => {
         const taxPercent = 5;
         const taxAmount = (totalAmount * taxPercent) / 100;
         const grandTotal = totalAmount + taxAmount;
-        const booking = await (0, workshopRepo_1.createWorkshopBookingRepo)({
+        const booking = {
             workshopId: workshop._id,
             bookingNumber,
             bookingDate: workshopInput.bookingDate,
@@ -428,43 +453,21 @@ const createWorkshopBookingUseCase = async (data) => {
             bookingStatus: 'pending',
             paymentStatus: 'pending',
             userId: data.userId,
-        });
+        };
+        drafts.push({ data: booking, slot });
         orderSubtotal += totalAmount;
         orderTaxAmount += taxAmount;
         orderGrandTotal += grandTotal;
-        orderItems.push({
-            bookingId: booking._id,
-            workshopId: workshop._id,
-            bookingDate: workshopInput.bookingDate,
-            slotId: workshopInput.slotId,
-            totalAmount: grandTotal,
-        });
-    }
-    const order = await (0, workshopRepo_1.createWorkshopOrderRepo)({
-        orderNumber,
-        userId: data.userId,
-        items: orderItems,
-        subtotal: orderSubtotal,
-        taxPercent: 5,
-        taxAmount: orderTaxAmount,
-        grandTotal: orderGrandTotal,
-        currency: 'AED',
-        paymentStatus: 'pending',
-        isDeleted: false,
-    });
-    if (!order) {
-        throw new appError_1.default('Order creation failed.', httpStatus_1.HttpStatus.BAD_REQUEST);
     }
     // Every booking in this flow comes from one request, so they share its type.
-    const stripeSession = await (0, exports.createOrderPaymentSessionUseCase)(order, [
-        data.bookingType || 'normal',
-    ]);
-    if (!stripeSession.url) {
-        throw new appError_1.default('Stripe session URL not generated', httpStatus_1.HttpStatus.BAD_REQUEST);
-    }
-    return {
-        checkoutUrl: stripeSession.url,
-    };
+    const { checkoutUrl } = await placeOrder(drafts, data.customer, [data.bookingType || 'normal'], {
+        orderNumber,
+        userId: data.userId,
+        subtotal: orderSubtotal,
+        taxAmount: orderTaxAmount,
+        grandTotal: orderGrandTotal,
+    });
+    return { checkoutUrl };
     //await session.commitTransaction();
     //session.endSession();
     // return true;
@@ -494,11 +497,14 @@ const resolveFrontendUrl = (bookingTypes = []) => {
     // Trailing slashes are easy to leave in a .env and would build "//success".
     return (baseUrl || process.env.FRONTEND_URL)?.replace(/\/+$/, '');
 };
-const createOrderPaymentSessionUseCase = async (order, bookingTypes = []) => {
+const createOrderPaymentSessionUseCase = async (order, bookingTypes = [], expiresInMinutes) => {
     const frontendUrl = resolveFrontendUrl(bookingTypes);
     const session = await stripe_1.stripe.checkout.sessions.create({
         payment_method_types: ['card'],
         mode: 'payment',
+        ...(expiresInMinutes
+            ? { expires_at: Math.floor(Date.now() / 1000) + expiresInMinutes * 60 }
+            : {}),
         line_items: [
             {
                 price_data: {
@@ -1002,7 +1008,7 @@ const checkoutCartUseCase = async (data) => {
         let orderSubtotal = 0;
         let orderTaxAmount = 0;
         let orderGrandTotal = 0;
-        const orderItems = [];
+        const drafts = [];
         // Group cart items.
         // Normal items are grouped by workshop + date + slot (one booking per slot).
         // Gift items are never grouped — each gift line becomes its own booking so
@@ -1074,25 +1080,7 @@ const checkoutCartUseCase = async (data) => {
                 // The studio may have closed this window after it went into the cart.
                 await (0, blockedTimeUseCase_1.assertSlotNotBlocked)(group.bookingDate, slot);
             }
-            // Capacity check (skipped for gift bookings)
             const totalPeople = group.items.reduce((sum, i) => sum + i.people, 0);
-            if (!isGift && slot) {
-                // const bookedCount = await getSlotBookedCount(
-                //   group.workshopId,
-                //   group.bookingDate,
-                //   group.slotId,
-                // );
-                const bookedCount = await (0, workshopRepo_1.getSlotBookedCount)(group.bookingDate, slot.startTime, slot.endTime);
-                // Events get 25 seats only while nothing else holds the slot; otherwise
-                // they share the ordinary studio capacity like any other booking.
-                if ((0, slotCapacity_1.isEventBlockedByExistingBookings)(group.bookingType, bookedCount, totalPeople)) {
-                    throw new appError_1.default(slotCapacity_1.EVENT_SLOT_NOT_EXCLUSIVE_REASON, 400);
-                }
-                const MAX_CAPACITY = (0, slotCapacity_1.resolveSlotCapacity)(group.bookingType, bookedCount);
-                if (bookedCount + totalPeople > MAX_CAPACITY) {
-                    throw new appError_1.default('Slot capacity exceeded', 400);
-                }
-            }
             let totalAmount = 0;
             const validatedItems = [];
             // Validate options
@@ -1121,7 +1109,7 @@ const checkoutCartUseCase = async (data) => {
             const taxAmount = (totalAmount * taxPercent) / 100;
             const grandTotal = totalAmount + taxAmount;
             // Create booking
-            const booking = await (0, workshopRepo_1.createWorkshopBookingRepo)({
+            const booking = {
                 workshopId: group.workshopId,
                 bookingNumber,
                 bookingDate: isGift ? undefined : group.bookingDate,
@@ -1142,45 +1130,21 @@ const checkoutCartUseCase = async (data) => {
                 bookingStatus: 'pending',
                 paymentStatus: 'pending',
                 userId,
-            });
+            };
+            drafts.push({ data: booking, slot });
             orderSubtotal += totalAmount;
             orderTaxAmount += taxAmount;
             orderGrandTotal += grandTotal;
-            orderItems.push({
-                bookingId: booking._id,
-                workshopId: group.workshopId,
-                bookingDate: isGift ? undefined : group.bookingDate,
-                slotId: isGift ? undefined : group.slotId,
-                totalAmount: grandTotal,
-            });
         }
-        // Create order
-        const order = await (0, workshopRepo_1.createWorkshopOrderRepo)({
-            orderNumber,
-            userId,
-            items: orderItems,
-            subtotal: orderSubtotal,
-            taxPercent: 5,
-            taxAmount: orderTaxAmount,
-            grandTotal: orderGrandTotal,
-            currency: 'AED',
-            paymentStatus: 'pending',
-            isDeleted: false,
-        });
-        if (!order) {
-            throw new appError_1.default('Order creation failed', 400);
-        }
-        //  Create Stripe session AFTER DB save
         // A cart can hold several groups with different types — pass them all so the
         // redirect resolves against the whole order, not just one leg of it.
-        const stripeSession = await (0, exports.createOrderPaymentSessionUseCase)(order, Object.values(groupedItems).map((group) => group.bookingType));
-        if (!stripeSession.url) {
-            throw new appError_1.default('Stripe session failed', 400);
-        }
-        return {
-            checkoutUrl: stripeSession.url,
-            orderId: order._id,
-        };
+        return await placeOrder(drafts, customer, Object.values(groupedItems).map((group) => group.bookingType), {
+            orderNumber,
+            userId,
+            subtotal: orderSubtotal,
+            taxAmount: orderTaxAmount,
+            grandTotal: orderGrandTotal,
+        });
     }
     catch (error) {
         // Preserve specific validation errors (empty cart, invalid slot/option,
@@ -1272,20 +1236,7 @@ const potteryBookingUseCase = async (data) => {
                 // The studio may have closed this window while the cart sat open.
                 await (0, blockedTimeUseCase_1.assertSlotNotBlocked)(entry.bookingDate, slot);
             }
-            // Capacity check (skipped for gift bookings)
             const totalPeople = entry.items.reduce((sum, i) => sum + i.people, 0);
-            if (!isGift && slot) {
-                const bookedCount = await (0, workshopRepo_1.getSlotBookedCount)(entry.bookingDate, slot.startTime, slot.endTime);
-                // Events get 25 seats only while nothing else holds the slot; otherwise
-                // they share the ordinary studio capacity like any other booking.
-                if ((0, slotCapacity_1.isEventBlockedByExistingBookings)(entry.bookingType, bookedCount, totalPeople)) {
-                    throw new appError_1.default(slotCapacity_1.EVENT_SLOT_NOT_EXCLUSIVE_REASON, 400);
-                }
-                const MAX_CAPACITY = (0, slotCapacity_1.resolveSlotCapacity)(entry.bookingType, bookedCount);
-                if (bookedCount + totalPeople > MAX_CAPACITY) {
-                    throw new appError_1.default('Slot capacity exceeded', 400);
-                }
-            }
             let totalAmount = 0;
             const validatedItems = [];
             // Validate options. Prices are always read off the workshop, never taken
@@ -1317,6 +1268,7 @@ const potteryBookingUseCase = async (data) => {
             const grandTotal = totalAmount + taxAmount;
             preparedEntries.push({
                 entry,
+                slot,
                 isGift,
                 validatedItems,
                 totalPeople,
@@ -1331,12 +1283,12 @@ const potteryBookingUseCase = async (data) => {
         let orderSubtotal = 0;
         let orderTaxAmount = 0;
         let orderGrandTotal = 0;
-        const orderItems = [];
+        const drafts = [];
         for (const prepared of preparedEntries) {
             const { entry, isGift, validatedItems, totalPeople, totalAmount } = prepared;
             const { taxPercent, taxAmount, grandTotal } = prepared;
             const bookingNumber = `WB-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-            const booking = await (0, workshopRepo_1.createWorkshopBookingRepo)({
+            const booking = {
                 workshopId: entry.workshopId,
                 bookingNumber,
                 bookingDate: isGift ? undefined : entry.bookingDate,
@@ -1357,44 +1309,21 @@ const potteryBookingUseCase = async (data) => {
                     : undefined,
                 bookingStatus: 'pending',
                 paymentStatus: 'pending',
-            });
+            };
+            drafts.push({ data: booking, slot: prepared.slot });
             orderSubtotal += totalAmount;
             orderTaxAmount += taxAmount;
             orderGrandTotal += grandTotal;
-            orderItems.push({
-                bookingId: booking._id,
-                workshopId: entry.workshopId,
-                bookingDate: isGift ? undefined : entry.bookingDate,
-                slotId: isGift ? undefined : entry.slotId,
-                totalAmount: grandTotal,
-            });
         }
-        // Create order — no userId, so the webhook's cart-clear step simply skips it.
-        const order = await (0, workshopRepo_1.createWorkshopOrderRepo)({
+        // No userId, so the webhook's cart-clear step simply skips it. A request can
+        // hold several entries with different types — pass them all so the redirect
+        // resolves against the whole order, not just one leg of it.
+        return await placeOrder(drafts, customer, preparedEntries.map((prepared) => prepared.entry.bookingType), {
             orderNumber,
-            items: orderItems,
             subtotal: orderSubtotal,
-            taxPercent: 5,
             taxAmount: orderTaxAmount,
             grandTotal: orderGrandTotal,
-            currency: 'AED',
-            paymentStatus: 'pending',
-            isDeleted: false,
         });
-        if (!order) {
-            throw new appError_1.default('Order creation failed', 400);
-        }
-        // Create Stripe session AFTER DB save.
-        // A request can hold several entries with different types — pass them all so
-        // the redirect resolves against the whole order, not just one leg of it.
-        const stripeSession = await (0, exports.createOrderPaymentSessionUseCase)(order, preparedEntries.map((prepared) => prepared.entry.bookingType));
-        if (!stripeSession.url) {
-            throw new appError_1.default('Stripe session failed', 400);
-        }
-        return {
-            checkoutUrl: stripeSession.url,
-            orderId: order._id,
-        };
     }
     catch (error) {
         // Preserve specific validation errors (no workshops, invalid slot/option,
@@ -1478,17 +1407,22 @@ const confirmGiftRedemptionUseCase = async (data) => {
     }
     // A voucher cannot be redeemed into a window the studio has closed.
     await (0, blockedTimeUseCase_1.assertSlotNotBlocked)(bookingDate, slot);
-    const bookedCount = await (0, workshopRepo_1.getSlotBookedCount)(bookingDate, slot.startTime, slot.endTime);
-    // Events get 25 seats only while nothing else holds the slot; otherwise they
-    // share the ordinary studio capacity like any other booking.
-    if ((0, slotCapacity_1.isEventBlockedByExistingBookings)(booking.bookingType, bookedCount, booking.totalPeople)) {
-        throw new appError_1.default(slotCapacity_1.EVENT_SLOT_NOT_EXCLUSIVE_REASON, httpStatus_1.HttpStatus.BAD_REQUEST);
+    const dateKey = (0, blockedTimes_1.toDateKey)(bookingDate);
+    if (!dateKey) {
+        throw new appError_1.default('Booking date is required', httpStatus_1.HttpStatus.BAD_REQUEST);
     }
-    const MAX_CAPACITY = (0, slotCapacity_1.resolveSlotCapacity)(booking.bookingType, bookedCount);
-    if (bookedCount + booking.totalPeople > MAX_CAPACITY) {
-        throw new appError_1.default(`This slot is fully booked. Only ${MAX_CAPACITY - bookedCount} spot(s) remaining.`, httpStatus_1.HttpStatus.BAD_REQUEST);
+    const updatedBooking = await (0, bookingLockRepo_1.withBookingDateLock)([dateKey], async () => {
+        await (0, reservationUseCase_1.assertPlaceFor)({
+            bookingType: booking.bookingType,
+            bookingDate: dateKey,
+            slot,
+            guests: booking.totalPeople,
+        });
+        return await (0, workshopRepo_1.redeemGiftBookingRepo)(booking._id.toString(), dateKey, slot);
+    });
+    if (!updatedBooking) {
+        throw new appError_1.default('This gift voucher has already been redeemed', httpStatus_1.HttpStatus.BAD_REQUEST);
     }
-    const updatedBooking = await (0, workshopRepo_1.redeemGiftBookingRepo)(booking._id.toString(), bookingDate, slotId);
     // Notify the recipient (if we have their email) and the buyer that the gift
     // is now a confirmed, scheduled booking. The mail service swallows its own
     // errors, so a mail failure never blocks the redemption.

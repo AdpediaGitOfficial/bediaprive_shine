@@ -179,6 +179,9 @@ export type BookingPayload = {
   customer: BookingCustomer;
 };
 
+/** The booking was refused for a reason worth showing to the customer. */
+export class BookingRefusedError extends Error {}
+
 /**
  * Sends a booking request to the API.
  *
@@ -200,6 +203,10 @@ export async function createWorkshopBooking(
   });
 
   const raw = await res.json().catch(() => null);
+  // 400 = refused for a reason the customer can act on (room taken, time passed)
+  if (res.status === 400 && typeof raw?.message === "string") {
+    throw new BookingRefusedError(raw.message);
+  }
   if (!res.ok) {
     throw new Error(
       `Booking failed: ${res.status} ${res.statusText}${
